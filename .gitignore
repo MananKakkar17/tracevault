@@ -1,0 +1,27 @@
+# Secrets: never commit these
+.env
+.env.*
+.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local data produced by tools
+*.log
+LEARNING.md
+# downloaded embedding model files
+.model_cache/

@@ -1,0 +1,51 @@
+[project]
+name = "tracevault"
+version = "0.1.0"
+description = "TraceVault API: permission-aware enterprise RAG backend"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastembed>=0.10.0",
+    "httpx>=0.29.0",
+    "pydantic-settings>=2.16.4",
+    "pyyaml>=6.0.5",
+    "qdrant-client>=1.20.1",
+]
+
+[project.scripts]
+tracevault = "tracevault:main"
+
+[build-system]
+requires = ["uv_build>=0.11.16,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "python-docx>=1.2.0",
+    "reportlab>=5.1.3",
+    "ruff>=0.17.7",
+]
+ingest = [
+    "docling>=2.159.0",
+]
+
+# Local development installs both groups. The small deployed API installs neither:
+#   uv sync --no-dev --no-group ingest
+[tool.uv]
+default-groups = ["dev", "ingest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Docling tests are slow and download models: run them with `pytest -m docling`.
+addopts = "-m 'not docling and not model'"
+markers = [
+    "docling: slow tests that run the Docling parser",
+    "model: tests that load the real embedding model (downloads it on first run)",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

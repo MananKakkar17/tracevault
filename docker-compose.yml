@@ -1,0 +1,54 @@
+# TraceVault local development services.
+# Start:  docker compose up -d
+# Stop:   docker compose down        (data is kept in volumes)
+# Wipe:   docker compose down -v     (also deletes the volumes: all data lost)
+
+name: tracevault
+
+services:
+  postgres:
+    # Pinned version, not "latest", so everyone gets the same database.
+    image: postgres:17.12-alpine
+    container_name: tracevault-postgres
+    restart: unless-stopped
+    environment:
+      # Values come from your local .env file, never written in this file.
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # 127.0.0.1 = only this laptop can connect, not other devices on Wi-Fi.
+      # Format: laptop-address:laptop-port:container-port
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Named volume: data survives when the container is deleted and recreated.
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # "Is the database ready for connections?" Compose can wait for this.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    container_name: tracevault-qdrant
+    restart: unless-stopped
+    environment:
+      # Every request must carry this key, exactly like Qdrant Cloud.
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+    ports:
+      - "127.0.0.1:6333:6333" # REST API and web dashboard
+      - "127.0.0.1:6334:6334" # gRPC (faster, used later by the Python client)
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      # The image has no curl, so we just test that the port accepts connections.
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  qdrant_data:

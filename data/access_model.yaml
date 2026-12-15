@@ -1,0 +1,45 @@
+# Helixora Technologies: access model.
+#
+# This file is DATA, not code. Later steps read it to generate documents,
+# seed demo users and build tests, so the rules live in exactly one place.
+# The rule logic itself is written in apps/api/src/tracevault/policy/rules.py.
+
+company:
+  name: Helixora Technologies
+  note: Entirely fictional. Any resemblance to a real company is accidental.
+
+departments:
+  - engineering
+  - hr
+  - finance
+  - security
+
+# Documents owned by nobody in particular (code of conduct, handbook).
+# For a "department" or "managers" rule, a company-wide document counts as
+# belonging to every department.
+company_wide_department: company
+
+roles:
+  employee: { rank: 1 }
+  manager: { rank: 2 }
+  admin: { rank: 3 }
+
+access_levels:
+  all_staff: Everyone in the company.
+  department: Members of the owning department.
+  managers: Managers of the owning department.
+  admin_only: Admins only.
+
+rules:
+  - Admins read every document that has a valid access level.
+  - A manager's extra access stops at their own department.
+  - A missing or unknown access level is denied to everyone, admins included (fail closed).
+  - Ingestion rejects any document whose access level is missing or unknown.
+
+# Demo users. Passwords are NOT stored here; they are seeded from local config in Phase 2.
+users:
+  - { id: asha, name: Asha Verma, email: asha.verma@helixora.example, role: employee, department: engineering }
+  - { id: rohan, name: Rohan Mehta, email: rohan.mehta@helixora.example, role: employee, department: hr }
+  - { id: neha, name: Neha Kapoor, email: neha.kapoor@helixora.example, role: manager, department: hr }
+  - { id: imran, name: Imran Qureshi, email: imran.qureshi@helixora.example, role: manager, department: finance }
+  - { id: dev, name: Dev Malhotra, email: dev.malhotra@helixora.example, role: admin, department: security }
