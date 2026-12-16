@@ -11,6 +11,7 @@ from tracevault.db.users import Account, MemoryUsers, UserStoreError
 from tracevault.llm.client import LLMError, QuotaError
 from tracevault.policy.models import Role
 from tracevault.rag.answer import Answer, Citation
+from tracevault.retrieval.library import DocumentInfo
 
 PASSWORD = "a-test-password"
 HASH = hash_password(PASSWORD)
@@ -180,3 +181,41 @@ def test_the_docs_page_is_off_by_default(client):
 def test_a_short_signing_secret_is_refused(users, assistant):
     with pytest.raises(ValueError, match="32"):
         create_app(users=users, assistant=assistant, jwt_secret="short")
+
+
+class StubLibrary:
+    def __init__(self) -> None:
+        self.asked_as = []
+
+    def list(self, user):
+        self.asked_as.append(user)
+        return [
+            DocumentInfo("SEC-003", "Password Standard", "security", "all_staff", 1, "2026-01-01")
+        ]
+
+    def get(self, user, doc_id):
+        return (self.list(user)[0], "body") if doc_id == "SEC-003" else None
+
+
+@pytest.fixture
+def shelf_client(users, assistant):
+    library = StubLibrary()
+    app = create_app(users=users, assistant=assistant, library=library, jwt_secret=SECRET)
+    return TestClient(app, base_url="https://testserver"), library
+
+
+def test_documents_need_a_session_and_use_the_signed_in_account(shelf_client):
+    client, library = shelf_client
+    assert client.get("/api/documents").status_code == 401
+    assert client.get("/api/documents/SEC-003").status_code == 401
+    sign_in(client)
+    assert [d["doc_id"] for d in client.get("/api/documents").json()] == ["SEC-003"]
+    assert client.get("/api/documents/SEC-003").json()["text"] == "body"
+    assert library.asked_as[-1].user_id == "asha"
+
+
+@pytest.mark.parametrize(("doc_id", "status"), [("HR-007", 404), ("..%2F.env", 404), ("x", 422)])
+def test_unknown_or_malformed_document_ids_give_nothing(shelf_client, doc_id, status):
+    client, _ = shelf_client
+    sign_in(client)
+    assert client.get(f"/api/documents/{doc_id}").status_code == status

@@ -25,3 +25,7 @@ Thumbs.db
 LEARNING.md
 # downloaded embedding model files
 .model_cache/
+
+# browser test output
+test-results/
+playwright-report/

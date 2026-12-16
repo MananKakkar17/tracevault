@@ -13,6 +13,7 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
@@ -24,6 +25,7 @@ from tracevault.auth.tokens import create_token, read_token
 from tracevault.db.users import Account, UserStore, UserStoreError
 from tracevault.llm.client import LLMError, QuotaError
 from tracevault.rag.answer import Assistant
+from tracevault.retrieval.library import DocumentLibrary
 
 log = logging.getLogger("tracevault.api")
 
@@ -59,6 +61,19 @@ class AskOut(BaseModel):
     citations: list[CitationOut]
 
 
+class DocumentOut(BaseModel):
+    doc_id: str
+    title: str
+    department: str
+    access_level: str
+    version: int
+    effective_date: str
+
+
+class DocumentDetail(DocumentOut):
+    text: str
+
+
 def _me(account: Account) -> Me:
     return Me(
         user_id=account.user_id,
@@ -76,6 +91,7 @@ def create_app(
     *,
     users: UserStore,
     assistant: Assistant,
+    library: DocumentLibrary | None = None,
     jwt_secret: str,
     token_minutes: int = 60,
     cookie_secure: bool = True,
@@ -199,5 +215,22 @@ def create_app(
                 for c in answer.citations
             ],
         )
+
+    if library is not None:
+
+        @app.get("/api/documents")
+        def documents(account: Signed) -> list[DocumentOut]:
+            return [DocumentOut(**vars(info)) for info in library.list(account.user)]
+
+        @app.get("/api/documents/{doc_id}")
+        def document(
+            doc_id: Annotated[str, PathParam(pattern=r"^[A-Z]{2,4}-\d{3}$")], account: Signed
+        ) -> DocumentDetail:
+            found = library.get(account.user, doc_id)
+            if found is None:
+                # Same reply for "no such document" and "not allowed".
+                raise HTTPException(404, "Document not found.")
+            info, text = found
+            return DocumentDetail(**vars(info), text=text)
 
     return app

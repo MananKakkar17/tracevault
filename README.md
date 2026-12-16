@@ -12,8 +12,8 @@ All data is fictional (a made-up company, Helixora Technologies).
 |---|---|---|
 | 1 | Access model, corpus, chunking, indexing | Done |
 | 2 | RAG with citations, login API, evals, CI | Done |
-| 3 | Web app (React) | Next |
-| 4 | Hybrid search, reranking, corrective RAG (LangGraph) | Planned |
+| 3 | Web app (React) | Done |
+| 4 | Hybrid search, reranking, corrective RAG (LangGraph) | Next |
 | 5 | Guardrails, scoped cache, audit log, attack tests | Planned |
 | 6-7 | Admin and eval screens, monitoring, deployment | Planned |
 
@@ -54,6 +54,17 @@ documents), so treat these as a baseline for comparing changes, not as real-worl
 - **CI:** actions pinned to commits, read-only token, no secrets.
 
 Not yet done: prompt-injection classifier, audit log, shared rate limiting (Phase 5).
+
+## Web app
+
+React 19, TypeScript, Vite, React Router, TanStack Query, Zustand, Tailwind CSS and Motion.
+
+- Sign in, ask questions, open each cited source, and browse the documents you may read.
+- Ctrl+K search. Every feature is on the menu; the ones your role cannot use show a lock.
+- The session cookie is HttpOnly, so scripts never hold a token. Signing out clears the
+  chat and cached data.
+- Model output is shown as plain text, never as HTML or links. Document text is rendered
+  without raw HTML, links or images.
 
 ## Stack
 
@@ -96,6 +107,14 @@ You need Docker Desktop, [uv](https://docs.astral.sh/uv/) and a free Groq API ke
    uv run uvicorn tracevault.api.main:create --factory --port 8000
    ```
 
+5. In a second terminal, start the web app and open <http://127.0.0.1:5173> (needs Node 22):
+
+   ```powershell
+   cd apps/web
+   npm install
+   npm run dev
+   ```
+
 The seed command writes a random password for each demo user into `.env`.
 
 | User | Role | Department |
@@ -117,3 +136,6 @@ Run from `apps/api` with the databases up.
 | `uv run python -m tracevault.evals.retrieval --gate` | Search quality and leak gate | No |
 | `uv run python -m tracevault.evals.answers` | End-to-end answer checks | Yes, 11 requests |
 | `uv run python -m tracevault.llm.check` | Model availability and limits | Yes, 2 requests |
+
+From `apps/web`: `npm test` (components), `npm run typecheck`, `npm run lint`, and
+`npm run e2e` (real browser against the running app; uses Microsoft Edge and 2 requests).

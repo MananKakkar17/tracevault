@@ -14,6 +14,7 @@ from tracevault.db.users import PostgresUsers
 from tracevault.indexing.cli import build_embedder, build_store
 from tracevault.llm.client import GroqLLM
 from tracevault.rag.answer import Assistant
+from tracevault.retrieval.library import DocumentLibrary
 from tracevault.retrieval.retriever import Retriever
 
 
@@ -47,6 +48,7 @@ def create() -> FastAPI:
     return create_app(
         users=PostgresUsers(postgres_conninfo(settings)),
         assistant=Assistant(Retriever(store, embedder), llm),
+        library=DocumentLibrary(store),
         jwt_secret=settings.jwt_secret.get_secret_value(),
         token_minutes=settings.access_token_minutes,
         cookie_secure=settings.cookie_secure,

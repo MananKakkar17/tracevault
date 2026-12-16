@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/instrument-sans";
+
+@theme {
+  --color-ink: #1a0b12;
+  --color-ink-soft: #2e1720;
+  --color-crimson: #d81e4a;
+  --color-crimson-deep: #a81437;
+  --color-ember: #fb923c;
+  --color-paper: #fbf4f3;
+  --color-line: #efdfdd;
+  --color-text: #2a161e;
+  --color-muted: #75585f;
+  /* Problems and blocked states are amber with an icon, never red: red is the brand. */
+  --color-warn: #8a4b06;
+  --color-warn-bg: #fdf0d5;
+
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-crimson);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-ember);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  dialog {
+    margin: auto;
+  }
+  dialog::backdrop {
+    background: rgb(26 11 18 / 0.45);
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors;
+}
+@utility btn-primary {
+  @apply btn bg-crimson text-white hover:bg-crimson-deep disabled:opacity-60;
+}
+@utility btn-quiet {
+  @apply btn border border-line bg-white text-text hover:border-crimson/40;
+}
+@utility field {
+  @apply w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-text placeholder:text-muted/70 focus:border-crimson;
+}
+
+/* Rendered policy documents */
+.doc h1 {
+  @apply mb-3 text-2xl font-bold;
+}
+.doc h2 {
+  @apply mt-6 mb-2 text-lg font-semibold;
+}
+.doc h3 {
+  @apply mt-4 mb-1 font-semibold;
+}
+.doc p,
+.doc ul,
+.doc ol {
+  @apply mb-3 leading-relaxed;
+}
+.doc ul {
+  @apply list-disc pl-5;
+}
+.doc ol {
+  @apply list-decimal pl-5;
+}
+.doc table {
+  @apply mb-4 w-full border-collapse text-sm tabular-nums;
+}
+.doc th,
+.doc td {
+  @apply border border-line px-3 py-1.5 text-left align-top;
+}
+.doc th {
+  @apply bg-paper font-semibold;
+}

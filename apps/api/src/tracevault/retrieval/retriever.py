@@ -36,7 +36,7 @@ def search_filter(user: User) -> models.Filter:
     return models.Filter(must=[acl_filter(user), current])
 
 
-def _allowed(user: User, payload: dict) -> bool:
+def is_allowed(user: User, payload: dict) -> bool:
     """Second, independent permission check on what came back (defence in depth)."""
     try:
         document = Document(
@@ -78,7 +78,7 @@ class Retriever:
         remaining = self.token_budget
         for hit in hits:
             payload = hit.payload or {}
-            if not _allowed(user, payload):
+            if not is_allowed(user, payload):
                 log.error("search returned a chunk %s may not read; dropped", user.user_id)
                 continue
             doc_id = payload["doc_id"]
