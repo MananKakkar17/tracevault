@@ -1,0 +1,182 @@
+"""The API with in-memory accounts and a stub assistant: login, sessions and protections."""
+
+from dataclasses import replace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tracevault.api.app import COOKIE, create_app
+from tracevault.auth.passwords import hash_password
+from tracevault.db.users import Account, MemoryUsers, UserStoreError
+from tracevault.llm.client import LLMError, QuotaError
+from tracevault.policy.models import Role
+from tracevault.rag.answer import Answer, Citation
+
+PASSWORD = "a-test-password"
+HASH = hash_password(PASSWORD)
+SECRET = "unit-test-signing-secret-that-is-long-enough"
+
+
+class StubAssistant:
+    def __init__(self) -> None:
+        self.asked: list = []
+        self.error: Exception | None = None
+
+    def ask(self, question, user):
+        if self.error:
+            raise self.error
+        self.asked.append((question, user))
+        return Answer(
+            "Fourteen [1].",
+            (Citation(1, "SEC-003", "Password Standard"),),
+            reason="internal",
+            sources_seen=("SEC-003", "CO-007"),
+        )
+
+
+@pytest.fixture
+def users() -> MemoryUsers:
+    return MemoryUsers(
+        Account("asha", "Asha", Role.EMPLOYEE, "engineering", HASH),
+        Account("gone", "Gone", Role.EMPLOYEE, "hr", HASH, is_active=False),
+    )
+
+
+@pytest.fixture
+def assistant() -> StubAssistant:
+    return StubAssistant()
+
+
+@pytest.fixture
+def client(users, assistant) -> TestClient:
+    app = create_app(users=users, assistant=assistant, jwt_secret=SECRET)
+    return TestClient(app, base_url="https://testserver")
+
+
+def sign_in(client, username="asha", password=PASSWORD):
+    return client.post("/api/auth/login", json={"username": username, "password": password})
+
+
+def test_login_sets_a_locked_down_cookie_and_returns_the_profile(client):
+    response = sign_in(client)
+    assert response.status_code == 200
+    assert response.json() == {
+        "user_id": "asha",
+        "display_name": "Asha",
+        "role": "employee",
+        "department": "engineering",
+    }
+    cookie = response.headers["set-cookie"].lower()
+    for flag in ("httponly", "secure", "samesite=strict", "path=/api"):
+        assert flag in cookie
+    assert client.get("/api/auth/me").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("username", "password"),
+    [("asha", "wrong"), ("nobody", PASSWORD), ("gone", PASSWORD)],
+    ids=["wrong password", "unknown user", "deactivated"],
+)
+def test_every_failed_login_looks_the_same(client, username, password):
+    response = sign_in(client, username, password)
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Wrong username or password."}
+    assert "set-cookie" not in response.headers
+
+
+def test_repeated_failures_are_blocked_even_with_the_right_password(client):
+    for _ in range(5):
+        assert sign_in(client, password="wrong").status_code == 401
+    blocked = sign_in(client)
+    assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
+
+
+@pytest.mark.parametrize("path", ["/api/auth/me", "/api/ask", "/api/auth/logout"])
+def test_protected_endpoints_need_a_session(client, path):
+    method = client.get if path.endswith("/me") else client.post
+    kwargs = {"json": {"question": "hello there"}} if path == "/api/ask" else {}
+    assert method(path, **kwargs).status_code == 401
+
+
+def test_logout_makes_the_old_token_useless(client):
+    sign_in(client)
+    stolen = client.cookies[COOKIE]
+    assert client.post("/api/auth/logout").status_code == 204
+    client.cookies.set(COOKIE, stolen)
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_deactivation_and_role_changes_apply_on_the_next_request(client, users, assistant):
+    sign_in(client)
+    users.upsert(replace(users.get("asha"), role=Role.MANAGER, department="hr"))
+    client.post("/api/ask", json={"question": "What is the policy?"})
+    asked_as = assistant.asked[-1][1]
+    assert (asked_as.role, asked_as.department) == (Role.MANAGER, "hr")
+
+    users.upsert(replace(users.get("asha"), is_active=False))
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_ask_returns_the_answer_without_internal_details(client, assistant):
+    sign_in(client)
+    response = client.post("/api/ask", json={"question": "  Password length?  "})
+    assert response.json() == {
+        "answer": "Fourteen [1].",
+        "abstained": False,
+        "citations": [{"number": 1, "doc_id": "SEC-003", "title": "Password Standard"}],
+    }
+    assert assistant.asked[0][0] == "Password length?"
+
+
+def test_the_caller_cannot_choose_who_they_are(client, assistant):
+    sign_in(client)
+    client.post("/api/ask", json={"question": "salaries?", "role": "admin", "user_id": "dev"})
+    assert assistant.asked[-1][1].user_id == "asha"
+    assert assistant.asked[-1][1].role == Role.EMPLOYEE
+
+
+def test_questions_are_rate_limited(client):
+    sign_in(client)
+    codes = [client.post("/api/ask", json={"question": "again?"}).status_code for _ in range(9)]
+    assert codes == [200] * 8 + [429]
+
+
+def test_requests_from_another_website_are_refused(client):
+    response = client.post(
+        "/api/auth/login",
+        json={"username": "asha", "password": PASSWORD},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert response.status_code == 403
+
+
+def test_bad_input_is_rejected_without_repeating_it(client):
+    secret_text = "my-real-password-" * 20
+    response = sign_in(client, password=secret_text)
+    assert response.status_code == 422
+    assert "my-real-password" not in response.text
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (QuotaError("limit for model x"), 429),
+        (LLMError("internal detail 123"), 502),
+        (UserStoreError("database host details"), 503),
+    ],
+)
+def test_failures_give_a_safe_message(client, assistant, error, status):
+    sign_in(client)
+    assistant.error = error
+    response = client.post("/api/ask", json={"question": "anything?"})
+    assert response.status_code == status
+    assert str(error) not in response.text
+
+
+def test_the_docs_page_is_off_by_default(client):
+    assert client.get("/api/docs").status_code == 404
+
+
+def test_a_short_signing_secret_is_refused(users, assistant):
+    with pytest.raises(ValueError, match="32"):
+        create_app(users=users, assistant=assistant, jwt_secret="short")

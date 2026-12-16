@@ -1,5 +1,6 @@
 """Fixtures for tests that need the real Qdrant from docker compose (skipped if it is down)."""
 
+import os
 import shutil
 import uuid
 from pathlib import Path
@@ -14,6 +15,13 @@ from tracevault.indexing.store import ChunkStore, make_client
 CORPUS = Path(__file__).resolve().parents[4] / "data" / "corpus"
 
 
+def unavailable(reason: str) -> None:
+    """Skip on a laptop without Docker, but fail in CI, where a skip would hide a problem."""
+    if os.environ.get("TRACEVAULT_REQUIRE_SERVICES"):
+        pytest.fail(reason)
+    pytest.skip(reason)
+
+
 @pytest.fixture
 def store():
     try:
@@ -21,7 +29,7 @@ def store():
         client = make_client(settings.qdrant_url, settings.qdrant_api_key.get_secret_value())
         client.get_collections()
     except Exception as exc:  # noqa: BLE001
-        pytest.skip(f"Qdrant is not available ({type(exc).__name__}); run: docker compose up -d")
+        unavailable(f"Qdrant is not available ({type(exc).__name__}); run: docker compose up -d")
     chunk_store = ChunkStore(
         client, f"tracevault_test_{uuid.uuid4().hex[:8]}", FakeEmbedder.dimensions
     )

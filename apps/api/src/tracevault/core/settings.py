@@ -34,6 +34,27 @@ class Settings(BaseSettings):
     local_embedding_dimensions: int = 384
     collection_prefix: str = "tracevault"
 
+    # LLM (Groq free plan). The strong model writes answers; the small one does short helper
+    # jobs (grading, rewriting). Groq counts limits per model, so splitting the work also
+    # gives each job its own daily quota.
+    groq_api_key: SecretStr | None = None
+    answer_model: str = "openai/gpt-oss-120b"
+    helper_model: str = "openai/gpt-oss-20b"
+
+    # Postgres holds the user accounts.
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int = 5432
+    postgres_user: str = "tracevault"
+    postgres_password: SecretStr | None = None
+    postgres_db: str = "tracevault"
+
+    # Login. The secret signs session tokens: anyone who has it can pose as any user.
+    jwt_secret: SecretStr | None = None
+    access_token_minutes: int = 60
+    cookie_secure: bool = True  # turn off only for plain-http local development
+    allowed_origins: str = "http://localhost:5173"  # comma separated; the web app's address
+    api_docs: bool = False  # the interactive /docs page
+
 
 @lru_cache
 def get_settings() -> Settings:

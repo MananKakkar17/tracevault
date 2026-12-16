@@ -1,0 +1,55 @@
+"""Build the real application from settings.
+
+uv run uvicorn tracevault.api.main:create --factory --port 8000
+"""
+
+import logging
+
+from fastapi import FastAPI
+from psycopg.conninfo import make_conninfo
+
+from tracevault.api.app import create_app
+from tracevault.core.settings import Settings, get_settings
+from tracevault.db.users import PostgresUsers
+from tracevault.indexing.cli import build_embedder, build_store
+from tracevault.llm.client import GroqLLM
+from tracevault.rag.answer import Assistant
+from tracevault.retrieval.retriever import Retriever
+
+
+def postgres_conninfo(settings: Settings) -> str:
+    if settings.postgres_password is None:
+        raise SystemExit("POSTGRES_PASSWORD is missing from .env")
+    return make_conninfo(
+        host=settings.postgres_host,
+        port=settings.postgres_port,
+        user=settings.postgres_user,
+        password=settings.postgres_password.get_secret_value(),
+        dbname=settings.postgres_db,
+        connect_timeout=5,
+    )
+
+
+def create() -> FastAPI:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    settings = get_settings()
+    if settings.jwt_secret is None or settings.groq_api_key is None:
+        raise SystemExit("JWT_SECRET and GROQ_API_KEY must be set in .env (see db.seed)")
+
+    embedder = build_embedder("local", settings)
+    store = build_store(settings, embedder)
+    if not store.exists():
+        raise SystemExit("The index is empty. Run: python -m tracevault.indexing.cli sync")
+    embedder.embed_query("warm up")  # load the model now, not during the first question
+    llm = GroqLLM(settings.groq_api_key.get_secret_value(), settings.answer_model)
+
+    return create_app(
+        users=PostgresUsers(postgres_conninfo(settings)),
+        assistant=Assistant(Retriever(store, embedder), llm),
+        jwt_secret=settings.jwt_secret.get_secret_value(),
+        token_minutes=settings.access_token_minutes,
+        cookie_secure=settings.cookie_secure,
+        allowed_origins=[o.strip() for o in settings.allowed_origins.split(",") if o.strip()],
+        docs=settings.api_docs,
+    )

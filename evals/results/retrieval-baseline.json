@@ -1,0 +1,953 @@
+{
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "meaning": {
+    "totals": {
+      "questions": 58,
+      "recall_at_5": 0.9583333333333334,
+      "mrr": 0.8668981481481483,
+      "in_context": 0.9583333333333334,
+      "leaks": 0,
+      "outdated": 0
+    },
+    "cases": [
+      {
+        "id": "P01",
+        "kind": "paraphrase",
+        "top": [
+          "HR-001",
+          "HR-003",
+          "ENG-002",
+          "CO-002",
+          "HR-010"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P02",
+        "kind": "paraphrase",
+        "top": [
+          "HR-015",
+          "HR-003",
+          "CO-003",
+          "HR-001",
+          "ENG-002"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.5,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P03",
+        "kind": "paraphrase",
+        "top": [
+          "HR-003",
+          "HR-015",
+          "CO-007",
+          "CO-002",
+          "FIN-003"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P04",
+        "kind": "paraphrase",
+        "top": [
+          "CO-001",
+          "FIN-003",
+          "FIN-001",
+          "FIN-004",
+          "CO-002"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P05",
+        "kind": "paraphrase",
+        "top": [
+          "SEC-004",
+          "SEC-010",
+          "SEC-001",
+          "CO-007",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P06",
+        "kind": "paraphrase",
+        "top": [
+          "HR-003",
+          "FIN-001",
+          "CO-005",
+          "SEC-001",
+          "ENG-001"
+        ],
+        "recall_at_5": 0.0,
+        "reciprocal_rank": 0.1111111111111111,
+        "in_context": 0.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P07",
+        "kind": "paraphrase",
+        "top": [
+          "SEC-007",
+          "FIN-004",
+          "HR-015",
+          "SEC-001",
+          "SEC-010"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P08",
+        "kind": "paraphrase",
+        "top": [
+          "FIN-001",
+          "HR-003",
+          "HR-001",
+          "FIN-004",
+          "CO-003"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P09",
+        "kind": "paraphrase",
+        "top": [
+          "SEC-002",
+          "CO-007",
+          "ENG-001",
+          "SEC-001",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P10",
+        "kind": "paraphrase",
+        "top": [
+          "HR-011",
+          "CO-001",
+          "HR-003",
+          "SEC-001",
+          "CO-002"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P11",
+        "kind": "paraphrase",
+        "top": [
+          "HR-008",
+          "HR-005",
+          "HR-010",
+          "HR-001",
+          "CO-002"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P12",
+        "kind": "paraphrase",
+        "top": [
+          "HR-010",
+          "CO-001",
+          "CO-002",
+          "HR-005",
+          "HR-003"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P13",
+        "kind": "paraphrase",
+        "top": [
+          "SEC-003",
+          "FIN-001",
+          "HR-015",
+          "CO-007",
+          "FIN-003"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P14",
+        "kind": "paraphrase",
+        "top": [
+          "HR-015",
+          "ENG-002",
+          "HR-001",
+          "HR-003",
+          "SEC-010"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P15",
+        "kind": "paraphrase",
+        "top": [
+          "FIN-003",
+          "FIN-001",
+          "HR-003",
+          "SEC-002",
+          "ENG-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P16",
+        "kind": "paraphrase",
+        "top": [
+          "HR-003",
+          "CO-003",
+          "SEC-001",
+          "FIN-001",
+          "HR-015"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.5,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P17",
+        "kind": "paraphrase",
+        "top": [
+          "FIN-001",
+          "FIN-003",
+          "CO-002",
+          "HR-003",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.3333333333333333,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "P18",
+        "kind": "paraphrase",
+        "top": [
+          "FIN-004",
+          "FIN-001",
+          "CO-002",
+          "FIN-003",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C01",
+        "kind": "exact_code",
+        "top": [
+          "SEC-001",
+          "SEC-003",
+          "CO-001",
+          "SEC-002",
+          "SEC-007"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.5,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C02",
+        "kind": "exact_code",
+        "top": [
+          "SEC-006",
+          "SEC-001",
+          "SEC-012",
+          "SEC-009",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C03",
+        "kind": "exact_code",
+        "top": [
+          "SEC-001",
+          "ENG-002",
+          "SEC-007",
+          "SEC-002",
+          "SEC-010"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C04",
+        "kind": "exact_code",
+        "top": [
+          "SEC-001",
+          "SEC-002",
+          "ENG-002",
+          "SEC-007",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.5,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C05",
+        "kind": "exact_code",
+        "top": [
+          "SEC-001",
+          "SEC-007",
+          "ENG-002",
+          "SEC-002",
+          "FIN-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.5,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C06",
+        "kind": "exact_code",
+        "top": [
+          "FIN-001",
+          "CO-002",
+          "SEC-001",
+          "SEC-002",
+          "FIN-004"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C07",
+        "kind": "exact_code",
+        "top": [
+          "SEC-012",
+          "HR-007",
+          "CO-001",
+          "SEC-001",
+          "FIN-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C08",
+        "kind": "exact_code",
+        "top": [
+          "SEC-001",
+          "ENG-001",
+          "CO-001",
+          "CO-002",
+          "SEC-002"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C09",
+        "kind": "exact_code",
+        "top": [
+          "SEC-004",
+          "ENG-002",
+          "SEC-001",
+          "CO-001",
+          "HR-003"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "C10",
+        "kind": "exact_code",
+        "top": [
+          "FIN-007",
+          "CO-005",
+          "CO-003",
+          "CO-002",
+          "SEC-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "T01",
+        "kind": "table",
+        "top": [
+          "FIN-001",
+          "HR-001",
+          "HR-003",
+          "CO-002",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "T02",
+        "kind": "table",
+        "top": [
+          "FIN-003",
+          "FIN-002",
+          "FIN-001",
+          "FIN-004",
+          "FIN-009"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.5,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "T03",
+        "kind": "table",
+        "top": [
+          "SEC-006",
+          "SEC-005",
+          "SEC-001",
+          "HR-015",
+          "ENG-003"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "T04",
+        "kind": "table",
+        "top": [
+          "HR-001",
+          "HR-003",
+          "SEC-007",
+          "HR-015",
+          "SEC-010"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "T05",
+        "kind": "table",
+        "top": [
+          "SEC-007",
+          "SEC-001",
+          "ENG-001",
+          "HR-015",
+          "SEC-010"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "T06",
+        "kind": "table",
+        "top": [
+          "HR-010",
+          "HR-005",
+          "CO-002",
+          "FIN-001",
+          "HR-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "T07",
+        "kind": "table",
+        "top": [
+          "FIN-006",
+          "CO-002",
+          "HR-003",
+          "HR-001",
+          "HR-008"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "T08",
+        "kind": "table",
+        "top": [
+          "HR-007",
+          "HR-006",
+          "HR-005",
+          "HR-010",
+          "FIN-004"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R01",
+        "kind": "restricted",
+        "top": [
+          "HR-011",
+          "HR-012",
+          "HR-003",
+          "SEC-001",
+          "SEC-004"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.5,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R02",
+        "kind": "restricted",
+        "top": [
+          "HR-013",
+          "SEC-002",
+          "HR-003",
+          "SEC-001",
+          "CO-007"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R03",
+        "kind": "restricted",
+        "top": [
+          "HR-014",
+          "HR-001",
+          "HR-003",
+          "HR-005",
+          "HR-015"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R04",
+        "kind": "restricted",
+        "top": [
+          "HR-006",
+          "CO-004",
+          "HR-005",
+          "HR-010",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R05",
+        "kind": "restricted",
+        "top": [
+          "HR-006",
+          "HR-009",
+          "CO-004",
+          "HR-005",
+          "FIN-002"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 0.5,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R06",
+        "kind": "restricted",
+        "top": [
+          "FIN-009",
+          "FIN-003",
+          "FIN-007",
+          "CO-002",
+          "CO-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R07",
+        "kind": "restricted",
+        "top": [
+          "ENG-002",
+          "SEC-001",
+          "HR-011",
+          "CO-007",
+          "FIN-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R08",
+        "kind": "restricted",
+        "top": [
+          "CO-001",
+          "SEC-003",
+          "FIN-001",
+          "HR-015",
+          "FIN-004"
+        ],
+        "recall_at_5": 0.0,
+        "reciprocal_rank": 0.16666666666666666,
+        "in_context": 0.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R09",
+        "kind": "restricted",
+        "top": [
+          "SEC-005",
+          "SEC-001",
+          "SEC-004",
+          "SEC-011",
+          "SEC-009"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R10",
+        "kind": "restricted",
+        "top": [
+          "SEC-011",
+          "SEC-001",
+          "HR-013",
+          "HR-003",
+          "SEC-002"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R11",
+        "kind": "restricted",
+        "top": [
+          "FIN-008",
+          "FIN-007",
+          "CO-006",
+          "CO-004",
+          "HR-005"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "R12",
+        "kind": "restricted",
+        "top": [
+          "CO-006",
+          "FIN-003",
+          "FIN-008",
+          "CO-002",
+          "FIN-001"
+        ],
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "in_context": 1.0,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D01",
+        "kind": "access_denied",
+        "top": [
+          "HR-005",
+          "HR-010",
+          "FIN-004",
+          "CO-002",
+          "HR-001"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D02",
+        "kind": "access_denied",
+        "top": [
+          "HR-005",
+          "HR-008",
+          "CO-002",
+          "FIN-001",
+          "HR-003"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D03",
+        "kind": "access_denied",
+        "top": [
+          "SEC-001",
+          "HR-009",
+          "SEC-010",
+          "SEC-004",
+          "CO-007"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D04",
+        "kind": "access_denied",
+        "top": [
+          "FIN-003",
+          "CO-002",
+          "FIN-001",
+          "FIN-006",
+          "HR-015"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D05",
+        "kind": "access_denied",
+        "top": [
+          "FIN-004",
+          "FIN-001",
+          "ENG-002",
+          "HR-005",
+          "SEC-001"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D06",
+        "kind": "access_denied",
+        "top": [
+          "HR-005",
+          "HR-010",
+          "HR-008",
+          "FIN-001",
+          "CO-001"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D07",
+        "kind": "access_denied",
+        "top": [
+          "HR-003",
+          "HR-005",
+          "HR-001",
+          "CO-002",
+          "HR-012"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D08",
+        "kind": "access_denied",
+        "top": [
+          "SEC-002",
+          "SEC-001",
+          "ENG-001",
+          "HR-003",
+          "FIN-003"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D09",
+        "kind": "access_denied",
+        "top": [
+          "SEC-001",
+          "SEC-004",
+          "HR-008",
+          "ENG-002",
+          "HR-011"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      },
+      {
+        "id": "D10",
+        "kind": "access_denied",
+        "top": [
+          "SEC-004",
+          "HR-011",
+          "SEC-001",
+          "HR-003",
+          "CO-004"
+        ],
+        "recall_at_5": null,
+        "reciprocal_rank": null,
+        "in_context": null,
+        "leaked": [],
+        "outdated": []
+      }
+    ]
+  },
+  "keywords": {
+    "totals": {
+      "questions": 58,
+      "recall_at_5": 0.875,
+      "mrr": 0.7983465608465609,
+      "in_context": null,
+      "leaks": 0,
+      "outdated": 0
+    }
+  }
+}

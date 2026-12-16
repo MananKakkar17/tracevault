@@ -1,22 +1,119 @@
 # TraceVault
 
-A permission-aware enterprise knowledge copilot. Answers come from company
-documents with verified citations, and access rules are enforced before the AI
-reads anything, so a user can never receive content their role may not see.
+A permission-aware enterprise knowledge copilot. It answers questions from company
+documents, cites its sources, and enforces access rules **before** the language model reads
+anything, so no prompt can reveal a document the user was never allowed to retrieve.
 
-Status: Phase 1 (setup, data and ingestion) in progress.
+All data is fictional (a made-up company, Helixora Technologies).
 
-## Run the local services
+## Status
 
-1. Copy `.env.example` to `.env` and replace every `change-me`.
-2. Start Docker Desktop, then run:
+| Phase | Scope | State |
+|---|---|---|
+| 1 | Access model, corpus, chunking, indexing | Done |
+| 2 | RAG with citations, login API, evals, CI | Done |
+| 3 | Web app (React) | Next |
+| 4 | Hybrid search, reranking, corrective RAG (LangGraph) | Planned |
+| 5 | Guardrails, scoped cache, audit log, attack tests | Planned |
+| 6-7 | Admin and eval screens, monitoring, deployment | Planned |
 
-```powershell
-docker compose up -d
-docker compose ps
+## How a question is answered
+
+```mermaid
+flowchart LR
+    U[Signed-in user] --> A[FastAPI]
+    A -->|role and department from Postgres| F[Access filter]
+    F --> Q[(Qdrant: search with<br/>permission + current-version filter)]
+    Q --> C[Parent documents<br/>within a token budget]
+    C --> L[LLM on Groq]
+    L --> V{Cites a real source?}
+    V -->|yes| R[Answer with citations]
+    V -->|no| N[Not found]
 ```
 
-| Service | Address (this laptop only) |
+## Results
+
+| Measure | Value |
 |---|---|
-| Postgres | `127.0.0.1:5432` |
-| Qdrant | `127.0.0.1:6333` (dashboard at `/dashboard`) |
+| Search: right document in the top 5 (58 questions) | 0.96 |
+| Search: mean reciprocal rank | 0.87 |
+| Forbidden or superseded documents returned | 0 |
+| End-to-end answer checks, including planted prompt injections | 11 of 11 |
+
+The same person wrote the documents and the questions, and the corpus is small (49
+documents), so treat these as a baseline for comparing changes, not as real-world accuracy.
+
+## Security design
+
+- **Pre-filtering:** the access rule is part of the search query, then checked again on results.
+- **Fail closed:** unknown access levels are visible to nobody, admins included.
+- **Login:** Argon2 passwords, a signed token in an HttpOnly, SameSite=Strict cookie, roles
+  read from the database on every request, and real logout.
+- **Grounding:** an answer without a valid citation is not shown.
+- **No information leaks:** "does not exist" and "not allowed" get the same reply.
+- **CI:** actions pinned to commits, read-only token, no secrets.
+
+Not yet done: prompt-injection classifier, audit log, shared rate limiting (Phase 5).
+
+## Stack
+
+Python 3.12, FastAPI, Qdrant, Postgres, FastEmbed (`BAAI/bge-small-en-v1.5`, runs locally),
+Groq (`openai/gpt-oss-120b`), uv, pytest, ruff, GitHub Actions. Design decisions are in
+[docs/adr](docs/adr).
+
+## Run it
+
+You need Docker Desktop, [uv](https://docs.astral.sh/uv/) and a free Groq API key.
+
+1. Create a file called `.env` in this folder. Use your own random values.
+
+   ```
+   POSTGRES_USER=tracevault
+   POSTGRES_PASSWORD=choose-a-password
+   POSTGRES_DB=tracevault
+   QDRANT_API_KEY=choose-a-long-random-key
+   GROQ_API_KEY=your-groq-key
+   ```
+
+2. Start the databases:
+
+   ```powershell
+   docker compose up -d --wait
+   ```
+
+3. Install, index the documents and create the demo users:
+
+   ```powershell
+   cd apps/api
+   uv sync --no-group ingest
+   uv run python -m tracevault.indexing.cli sync
+   uv run python -m tracevault.db.seed --generate-secrets
+   ```
+
+4. Start the API, then open <http://127.0.0.1:8000/api/docs>:
+
+   ```powershell
+   uv run uvicorn tracevault.api.main:create --factory --port 8000
+   ```
+
+The seed command writes a random password for each demo user into `.env`.
+
+| User | Role | Department |
+|---|---|---|
+| asha | employee | engineering |
+| rohan | employee | hr |
+| neha | manager | hr |
+| imran | manager | finance |
+| dev | admin | security |
+
+## Tests and evals
+
+Run from `apps/api` with the databases up.
+
+| Command | What it does | Uses LLM quota |
+|---|---|---|
+| `uv run pytest` | Unit and integration tests | No |
+| `uv run pytest -m model` | Tests with the real embedding model | No |
+| `uv run python -m tracevault.evals.retrieval --gate` | Search quality and leak gate | No |
+| `uv run python -m tracevault.evals.answers` | End-to-end answer checks | Yes, 11 requests |
+| `uv run python -m tracevault.llm.check` | Model availability and limits | Yes, 2 requests |

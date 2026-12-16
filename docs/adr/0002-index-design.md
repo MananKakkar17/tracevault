@@ -44,3 +44,6 @@ Mistral's API has no free plan and was dropped entirely, so embeddings use a loc
 share one interface, so a hosted model can replace it later: a new collection is built and
 the old one keeps serving until the switch. Ingestion happens on the laptop; the deployed
 server only embeds the user's question. Re-check memory on Linux/Render in Phase 7.
+
+Measured on Linux (2026-12-16): the app with the model loaded, one question embedded and
+searched, peaks at about 345 MB. Render's free 512 MB leaves limited headroom.

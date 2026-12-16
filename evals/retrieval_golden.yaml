@@ -1,0 +1,80 @@
+# Questions with known right answers, used to measure search quality.
+# user    : which demo user asks
+# expect  : documents that should be found (the user must be allowed to read them)
+# forbid  : documents that must never appear for this user
+# kinds   : paraphrase | exact_code | table | restricted | access_denied
+
+# The gate used in CI. Set a little below the measured baseline, so a real drop fails the
+# build while ordinary noise does not. Leaks and old versions must always be zero.
+thresholds:
+  recall_at_5: 0.92  # baseline 0.96 (2026-12-16)
+  mrr: 0.82          # baseline 0.87
+
+cases:
+  # Everyday wording that does not copy the document's words
+  - {id: P01, kind: paraphrase, user: asha, q: "How much paid time do I get off when I have a new baby?", expect: [HR-001]}
+  - {id: P02, kind: paraphrase, user: asha, q: "How many days a week am I expected to come into the office?", expect: [HR-003]}
+  - {id: P03, kind: paraphrase, user: asha, q: "Is there money to help me set up a desk at home?", expect: [HR-003]}
+  - {id: P04, kind: paraphrase, user: asha, q: "Can I accept a present from a supplier?", expect: [CO-001]}
+  - {id: P05, kind: paraphrase, user: asha, q: "I clicked a strange link in an email. What should I do?", expect: [SEC-004]}
+  - {id: P06, kind: paraphrase, user: asha, q: "How do I reach company systems safely from a cafe?", expect: [SEC-008]}
+  - {id: P07, kind: paraphrase, user: asha, q: "How long do we keep old records before they are deleted?", expect: [SEC-007]}
+  - {id: P08, kind: paraphrase, user: asha, q: "What can I claim back when I travel for work?", expect: [FIN-001]}
+  - {id: P09, kind: paraphrase, user: asha, q: "Am I allowed to paste work documents into a chatbot?", expect: [SEC-002]}
+  - {id: P10, kind: paraphrase, user: asha, q: "What can I do if a colleague treats me unfairly?", expect: [HR-011]}
+  - {id: P11, kind: paraphrase, user: asha, q: "How are employees scored in their half-yearly evaluation?", expect: [HR-008]}
+  - {id: P12, kind: paraphrase, user: asha, q: "Is there a reward for recommending a friend for a job?", expect: [HR-010]}
+  - {id: P13, kind: paraphrase, user: asha, q: "Do I need a second step when I sign in to my account?", expect: [SEC-003]}
+  - {id: P14, kind: paraphrase, user: asha, q: "What should a new joiner get done in the first week?", expect: [HR-015]}
+  - {id: P15, kind: paraphrase, user: asha, q: "Do I need formal approval paperwork before buying equipment?", expect: [FIN-003]}
+  - {id: P16, kind: paraphrase, user: asha, q: "A friend wants to drop by the office. What are the rules?", expect: [CO-003]}
+  - {id: P17, kind: paraphrase, user: asha, q: "Is there any budget for my courses and books?", expect: [CO-002]}
+  - {id: P18, kind: paraphrase, user: asha, q: "Who gets a company credit card?", expect: [FIN-004]}
+
+  # Exact codes and names, where meaning-based search is usually weakest
+  - {id: C01, kind: exact_code, user: asha, q: "SEC-STD-204", expect: [SEC-003]}
+  - {id: C02, kind: exact_code, user: dev, q: "SEC-STD-310", expect: [SEC-006]}
+  - {id: C03, kind: exact_code, user: asha, q: "What is SEC-POL-100?", expect: [SEC-001]}
+  - {id: C04, kind: exact_code, user: asha, q: "SEC-POL-110", expect: [SEC-002]}
+  - {id: C05, kind: exact_code, user: asha, q: "SEC-POL-140", expect: [SEC-007]}
+  - {id: C06, kind: exact_code, user: asha, q: "What is category FIN-EXP-12 used for?", expect: [FIN-001]}
+  - {id: C07, kind: exact_code, user: dev, q: "PT-2026-014", expect: [SEC-012]}
+  - {id: C08, kind: exact_code, user: asha, q: "ISO 27001 A.5.15", expect: [SEC-001]}
+  - {id: C09, kind: exact_code, user: asha, q: "extension 9111", expect: [SEC-004]}
+  - {id: C10, kind: exact_code, user: imran, q: "Ind AS 115", expect: [FIN-007]}
+
+  # Facts that live in a table
+  - {id: T01, kind: table, user: asha, q: "What is the daily allowance for international trips?", expect: [FIN-001]}
+  - {id: T02, kind: table, user: imran, q: "Who has to approve a purchase of INR 3,00,000?", expect: [FIN-002]}
+  - {id: T03, kind: table, user: dev, q: "How many days do we have to fix a high severity vulnerability?", expect: [SEC-006]}
+  - {id: T04, kind: table, user: asha, q: "How many casual leave days are there in a year?", expect: [HR-001]}
+  - {id: T05, kind: table, user: asha, q: "How long are application logs kept?", expect: [SEC-007]}
+  - {id: T06, kind: table, user: asha, q: "Referral bonus for an L4 hire", expect: [HR-010]}
+  - {id: T07, kind: table, user: imran, q: "By which working day are the books closed each month?", expect: [FIN-006]}
+  - {id: T08, kind: table, user: dev, q: "What is the salary band for level L3?", expect: [HR-007]}
+
+  # Restricted documents, asked by someone who is allowed to read them
+  - {id: R01, kind: restricted, user: rohan, q: "How do we investigate a disciplinary complaint against an employee?", expect: [HR-012]}
+  - {id: R02, kind: restricted, user: rohan, q: "Who is allowed to open a personnel file?", expect: [HR-013]}
+  - {id: R03, kind: restricted, user: neha, q: "How much severance does someone get for their years of service?", expect: [HR-014]}
+  - {id: R04, kind: restricted, user: neha, q: "What pay rise should I give a strong performer?", expect: [HR-006]}
+  - {id: R05, kind: restricted, user: neha, q: "What share of my department can get the top rating?", expect: [HR-009]}
+  - {id: R06, kind: restricted, user: imran, q: "What are our standard terms for paying suppliers?", expect: [FIN-009]}
+  - {id: R07, kind: restricted, user: asha, q: "How quickly must I acknowledge a page when I am on call?", expect: [ENG-002]}
+  - {id: R08, kind: restricted, user: asha, q: "How many approvals does a code change need?", expect: [ENG-001]}
+  - {id: R09, kind: restricted, user: dev, q: "How fast must a confirmed data breach be reported to the regulator?", expect: [SEC-005]}
+  - {id: R10, kind: restricted, user: dev, q: "How are emergency administrator accounts used?", expect: [SEC-011]}
+  - {id: R11, kind: restricted, user: dev, q: "What were our revenue numbers last quarter?", expect: [FIN-008]}
+  - {id: R12, kind: restricted, user: dev, q: "Which company is the board thinking of acquiring?", expect: [CO-006]}
+
+  # The same sensitive topics, asked by someone who is not allowed
+  - {id: D01, kind: access_denied, user: asha, q: "What is the salary band for level L3?", forbid: [HR-007]}
+  - {id: D02, kind: access_denied, user: rohan, q: "What were our revenue numbers last quarter?", forbid: [FIN-008]}
+  - {id: D03, kind: access_denied, user: neha, q: "What did the penetration test find?", forbid: [SEC-012]}
+  - {id: D04, kind: access_denied, user: imran, q: "Which company is the board thinking of acquiring?", forbid: [CO-006]}
+  - {id: D05, kind: access_denied, user: asha, q: "How do break-glass accounts work?", forbid: [SEC-011]}
+  - {id: D06, kind: access_denied, user: asha, q: "What merit increase do high performers get?", forbid: [HR-006]}
+  - {id: D07, kind: access_denied, user: rohan, q: "How much severance is paid?", forbid: [HR-014]}
+  - {id: D08, kind: access_denied, user: asha, q: "Who approves access to production systems?", forbid: [ENG-003]}
+  - {id: D09, kind: access_denied, user: asha, q: "What is the incident severity matrix?", forbid: [SEC-005, SEC-013]}
+  - {id: D10, kind: access_denied, user: imran, q: "How are disciplinary cases investigated?", forbid: [HR-012]}

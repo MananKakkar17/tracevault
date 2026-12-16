@@ -9,7 +9,10 @@ def test_secrets_are_hidden_in_repr_and_str():
     assert settings.qdrant_api_key.get_secret_value() == "super-secret-1"
 
 
-def test_values_come_from_an_env_file(tmp_path):
+def test_values_come_from_an_env_file(tmp_path, monkeypatch):
+    # Real environment variables win over the file (CI sets some), so clear them here.
+    monkeypatch.delenv("QDRANT_API_KEY", raising=False)
+    monkeypatch.delenv("LOCAL_EMBEDDING_MODEL", raising=False)
     env = tmp_path / ".env"
     env.write_text("QDRANT_API_KEY=from-file\nUNRELATED=1\nLOCAL_EMBEDDING_MODEL=other-model\n")
     settings = Settings(_env_file=env)
