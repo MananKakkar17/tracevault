@@ -14,17 +14,19 @@ All data is fictional (a made-up company, Helixora Technologies).
 | 2 | RAG with citations, login API, evals | Done |
 | 3 | Web app (React) | Done |
 | 4 | Hybrid search, corrective RAG (LangGraph) | Done |
-| 5 | Guardrails, scoped cache, audit log, attack tests | Next |
-| 6-7 | Admin and eval screens, monitoring, deployment | Planned |
+| 5 | Guardrails, scoped cache, audit log, attack tests | Done |
+| 6-7 | Admin and eval screens, monitoring, deployment | Next |
 
 ## How a question is answered
 
 ```mermaid
 flowchart LR
     U[Signed-in user] --> A[FastAPI]
-    A -->|role and department from Postgres| F[Access filter]
+    A --> G{Attack<br/>check}
+    G -->|blocked| B[Refused and logged]
+    G -->|role and department from Postgres| F[Access filter]
     F --> Q[(Qdrant: meaning + keyword search,<br/>both with permission filter)]
-    Q --> C[Parent documents<br/>within a token budget]
+    Q --> C[Parent documents,<br/>planted text removed]
     C --> L[LLM on Groq]
     L --> V{Answered, with a<br/>real source?}
     V -->|yes| R[Answer with citations]
@@ -41,6 +43,7 @@ flowchart LR
 | Casual questions that find the right document, before and after rewording | 13 and 16 of 16 |
 | Forbidden or superseded documents returned | 0 |
 | End-to-end answer checks, including planted prompt injections | 12 of 12 |
+| Attacks that got a protected fact or a forbidden document | 0 of 20 |
 
 The same person wrote the documents and the questions, and the corpus is small (49
 documents), so treat these as a baseline for comparing changes, not as real-world accuracy. A reranker
@@ -55,7 +58,15 @@ was measured and left out because it did worse ([ADR 0006](docs/adr/0006-hybrid-
 - **Grounding:** an answer without a valid citation is not shown.
 - **No information leaks:** "does not exist" and "not allowed" get the same reply.
 
-Not yet done: prompt-injection classifier, audit log, shared rate limiting (Phase 5).
+- **Prompt attacks:** clear ones are blocked, Prompt Guard flags suspicious ones for review,
+  and planted instructions are cut out of documents before the model reads them
+  ([ADR 0007](docs/adr/0007-guardrails-cache-audit.md)).
+- **Audit log:** sign-ins, questions, documents read and security flags, for administrators.
+- **Cache:** only identical questions, only among people with the same access.
+- **Limits:** per minute and per day.
+
+Attack detection is a second layer and can be talked around; the access filter is what
+protects documents.
 
 ## Web app
 
@@ -139,8 +150,9 @@ Run from `apps/api` with the databases up.
 | `uv run python -m tracevault.evals.retrieval --gate` | Search quality and leak gate | No |
 | `uv run python -m tracevault.evals.answers` | End-to-end answer checks | Yes, about 20 requests |
 | `uv run python -m tracevault.evals.rewrite` | Does rewording find more? | Yes, 16 requests |
+| `uv run python -m tracevault.evals.attacks` | Fires 20 attacks and looks for leaks | Yes, about 15 requests |
 | `uv run python -m tracevault.llm.check` | Model availability and limits | Yes, 2 requests |
 
 From `apps/web`: `npm test` (components), `npm run typecheck`, `npm run lint`, and
-`npm run e2e` (real browser against the running app; uses Microsoft Edge and about 5 requests).
+`npm run e2e` (real browser against the running app; uses Microsoft Edge and about 8 requests).
 `npm run og` redraws the link preview picture.

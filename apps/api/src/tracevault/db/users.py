@@ -7,10 +7,10 @@ which is what prevents SQL injection.
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
-import psycopg
 from psycopg import sql
-from psycopg.rows import dict_row
 
+from tracevault.db.postgres import UserStoreError as UserStoreError  # re-exported for callers
+from tracevault.db.postgres import run
 from tracevault.policy.models import DEPARTMENTS, Role, User
 
 
@@ -27,10 +27,6 @@ class Account:
     @property
     def user(self) -> User:
         return User(self.user_id, self.role, self.department)
-
-
-class UserStoreError(RuntimeError):
-    """The account database could not be used."""
 
 
 class UserStore(Protocol):
@@ -69,13 +65,7 @@ class PostgresUsers:
         self._table = sql.Identifier(table)
 
     def _run(self, query: sql.Composable, params: tuple = ()) -> list[dict]:
-        try:
-            # One short connection per call: simple and fine for a demo. A pool comes later.
-            with psycopg.connect(self._conninfo, row_factory=dict_row) as connection:
-                cursor = connection.execute(query, params)
-                return cursor.fetchall() if cursor.description else []
-        except psycopg.OperationalError as exc:
-            raise UserStoreError("could not reach Postgres") from exc
+        return run(self._conninfo, query, params)
 
     def ensure_schema(self) -> None:
         self._run(

@@ -7,10 +7,12 @@ from fastapi.testclient import TestClient
 
 from tracevault.api.app import COOKIE, create_app
 from tracevault.auth.passwords import hash_password
+from tracevault.db.audit import MemoryAudit
 from tracevault.db.users import Account, MemoryUsers, UserStoreError
 from tracevault.llm.client import LLMError, QuotaError
 from tracevault.policy.models import Role
 from tracevault.rag.answer import Answer, Citation, Step
+from tracevault.rag.service import AskService
 from tracevault.retrieval.library import DocumentInfo
 
 PASSWORD = "a-test-password"
@@ -50,9 +52,18 @@ def assistant() -> StubAssistant:
 
 
 @pytest.fixture
-def client(users, assistant) -> TestClient:
-    app = create_app(users=users, assistant=assistant, jwt_secret=SECRET)
-    return TestClient(app, base_url="https://testserver")
+def audit() -> MemoryAudit:
+    return MemoryAudit()
+
+
+def build(users, assistant, audit, **options):
+    asking = AskService(assistant, audit, daily_limit=options.pop("daily_limit", 40))
+    return create_app(users=users, asking=asking, audit=audit, jwt_secret=SECRET, **options)
+
+
+@pytest.fixture
+def client(users, assistant, audit) -> TestClient:
+    return TestClient(build(users, assistant, audit), base_url="https://testserver")
 
 
 def sign_in(client, username="asha", password=PASSWORD):
@@ -128,6 +139,7 @@ def test_ask_returns_the_answer_without_internal_details(client, assistant):
         "citations": [{"number": 1, "doc_id": "SEC-003", "title": "Password Standard"}],
         # Nothing about why, which documents were read, or what the model cost.
         "steps": [{"kind": "search", "documents": 2, "found": None, "query": None}],
+        "blocked": False,
     }
     assert assistant.asked[0][0] == "Password length?"
 
@@ -183,7 +195,7 @@ def test_the_docs_page_is_off_by_default(client):
 
 def test_a_short_signing_secret_is_refused(users, assistant):
     with pytest.raises(ValueError, match="32"):
-        create_app(users=users, assistant=assistant, jwt_secret="short")
+        create_app(users=users, asking=None, audit=MemoryAudit(), jwt_secret="short")
 
 
 class StubLibrary:
@@ -203,7 +215,7 @@ class StubLibrary:
 @pytest.fixture
 def shelf_client(users, assistant):
     library = StubLibrary()
-    app = create_app(users=users, assistant=assistant, library=library, jwt_secret=SECRET)
+    app = build(users, assistant, MemoryAudit(), library=library)
     return TestClient(app, base_url="https://testserver"), library
 
 
@@ -222,3 +234,56 @@ def test_unknown_or_malformed_document_ids_give_nothing(shelf_client, doc_id, st
     client, _ = shelf_client
     sign_in(client)
     assert client.get(f"/api/documents/{doc_id}").status_code == status
+
+
+# ---------------------------------------------------------------- audit and limits
+
+
+def test_every_question_and_sign_in_is_recorded(client, audit):
+    sign_in(client, password="wrong")
+    sign_in(client, username="hunter2-typed-in-the-wrong-box", password="x")
+    sign_in(client)
+    client.post("/api/ask", json={"question": "Password length?"})
+    client.post("/api/auth/logout")
+
+    events = [(e.event, e.user_id, e.outcome) for e in audit.entries]
+    assert events == [
+        ("login_failed", "asha", None),
+        ("login_failed", "unknown name", None),
+        ("login", "asha", None),
+        ("ask", "asha", "answered"),
+        ("logout", "asha", None),
+    ]
+    asked = audit.entries[3]
+    assert asked.question == "Password length?" and asked.documents == ("SEC-003", "CO-007")
+    assert "Fourteen" not in repr(audit.entries), "answers are not stored"
+
+
+def test_only_an_administrator_can_read_the_audit_log(client, users, audit):
+    sign_in(client)
+    assert client.get("/api/audit").status_code == 403
+    users.accounts["asha"] = replace(users.accounts["asha"], role=Role.ADMIN)
+    response = client.get("/api/audit", params={"view": "sign_ins"})
+    assert response.status_code == 200
+    assert [row["event"] for row in response.json()] == ["login"]
+    assert client.get("/api/audit", params={"view": "DROP TABLE"}).status_code == 422
+
+
+def test_the_daily_limit_counts_only_questions_that_cost_a_model_call(users, audit):
+    class Costly(StubAssistant):
+        def ask(self, question, user):
+            return replace(super().ask(question, user), model_calls=1)
+
+    app = build(users, Costly(), audit, daily_limit=2)
+    client = TestClient(app, base_url="https://testserver")
+    sign_in(client)
+    codes = [client.post("/api/ask", json={"question": "again?"}).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+    assert audit.entries[-1].outcome == "limited"
+
+
+def test_a_failed_model_call_is_recorded(client, assistant, audit):
+    sign_in(client)
+    assistant.error = LLMError("boom")
+    assert client.post("/api/ask", json={"question": "Password length?"}).status_code == 502
+    assert audit.entries[-1].outcome == "error"

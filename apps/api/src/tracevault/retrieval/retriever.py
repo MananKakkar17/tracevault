@@ -99,6 +99,22 @@ class Retriever:
             with_payload=True,
         ).points
 
+    def fingerprint(self, user: User, doc_ids: tuple[str, ...]) -> frozenset[tuple[str, str, str]]:
+        """Which of these documents the person can read now, and in which version."""
+        these = models.FieldCondition(key="doc_id", match=models.MatchAny(any=list(doc_ids)))
+        points, _ = self.store.client.scroll(
+            self.store.collection,
+            scroll_filter=models.Filter(must=[search_filter(user), these]),
+            limit=1000,
+            with_payload=True,
+            with_vectors=False,
+        )
+        return frozenset(
+            (p["doc_id"], p.get("content_hash", ""), p.get("meta_hash", ""))
+            for p in (point.payload for point in points)
+            if p and is_allowed(user, p)
+        )
+
     def search(self, question: str, user: User) -> list[Source]:
         hits = self._candidates(question, user)
 

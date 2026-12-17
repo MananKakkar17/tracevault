@@ -9,6 +9,7 @@ Security choices:
 
 import logging
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Annotated
 from urllib.parse import urlsplit
 
@@ -22,9 +23,11 @@ from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedR
 from tracevault.auth.limiter import RateLimiter
 from tracevault.auth.passwords import verify_password
 from tracevault.auth.tokens import create_token, read_token
+from tracevault.db.audit import AuditEntry, AuditLog, View
 from tracevault.db.users import Account, UserStore, UserStoreError
 from tracevault.llm.client import LLMError, QuotaError
-from tracevault.rag.answer import Assistant
+from tracevault.policy.models import Role
+from tracevault.rag.service import AskService, DailyLimit
 from tracevault.retrieval.library import DocumentLibrary
 
 log = logging.getLogger("tracevault.api")
@@ -67,6 +70,20 @@ class AskOut(BaseModel):
     abstained: bool
     citations: list[CitationOut]
     steps: list[StepOut] = []
+    blocked: bool = False
+
+
+class AuditOut(BaseModel):
+    at: datetime
+    user_id: str
+    event: str
+    role: str | None
+    department: str | None
+    question: str | None
+    outcome: str | None
+    documents: list[str]
+    flags: list[str]
+    duration_ms: int
 
 
 class DocumentOut(BaseModel):
@@ -91,6 +108,10 @@ def _me(account: Account) -> Me:
     )
 
 
+def _signed(account: Account, event) -> AuditEntry:
+    return AuditEntry(account.user_id, event, account.role.value, account.department)
+
+
 def _too_many(seconds: int, message: str) -> HTTPException:
     return HTTPException(429, message, headers={"Retry-After": str(seconds)})
 
@@ -98,7 +119,8 @@ def _too_many(seconds: int, message: str) -> HTTPException:
 def create_app(
     *,
     users: UserStore,
-    assistant: Assistant,
+    asking: AskService,
+    audit: AuditLog,
     library: DocumentLibrary | None = None,
     jwt_secret: str,
     token_minutes: int = 60,
@@ -183,6 +205,8 @@ def create_app(
         ok = verify_password(body.password, account.password_hash if account else None)
         if not ok or account is None or not account.is_active:
             log.warning("failed login")
+            # Only real account names are written down: people type passwords in this box.
+            audit.record(AuditEntry(account.user_id if account else "unknown name", "login_failed"))
             raise HTTPException(401, "Wrong username or password.")
         logins.reset(key)
         token = create_token(jwt_secret, account.user_id, account.token_version, token_minutes)
@@ -196,11 +220,13 @@ def create_app(
             path="/api",
         )
         log.info("login: %s", account.user_id)
+        audit.record(_signed(account, "login"))
         return _me(account)
 
     @app.post("/api/auth/logout", status_code=204)
     def logout(account: Signed, response: Response) -> None:
         users.revoke_tokens(account.user_id)  # a copied token stops working too
+        audit.record(_signed(account, "logout"))
         response.delete_cookie(
             COOKIE, path="/api", secure=cookie_secure, httponly=True, samesite="strict"
         )
@@ -214,7 +240,12 @@ def create_app(
         wait = questions.hit(account.user_id)
         if wait is not None:
             raise _too_many(wait, "Too many questions. Wait a moment.")
-        answer = assistant.ask(body.question, account.user)
+        try:
+            answer = asking.ask(body.question, account.user)
+        except DailyLimit:
+            raise HTTPException(
+                429, "You have used today's questions. Try again tomorrow."
+            ) from None
         return AskOut(
             answer=answer.text,
             abstained=answer.abstained,
@@ -223,7 +254,17 @@ def create_app(
                 for c in answer.citations
             ],
             steps=[StepOut(**vars(step)) for step in answer.steps],
+            blocked=answer.blocked,
         )
+
+    @app.get("/api/audit")
+    def audit_log(account: Signed, view: View = "all") -> list[AuditOut]:
+        if account.role is not Role.ADMIN:
+            raise HTTPException(403, "Only administrators can see the audit log.")
+        return [
+            AuditOut(**{name: getattr(entry, name) for name in AuditOut.model_fields})
+            for entry in audit.recent(view, limit=200)
+        ]
 
     if library is not None:
 

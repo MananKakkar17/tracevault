@@ -10,10 +10,15 @@ from psycopg.conninfo import make_conninfo
 
 from tracevault.api.app import create_app
 from tracevault.core.settings import Settings, get_settings
+from tracevault.db.audit import PostgresAudit
 from tracevault.db.users import PostgresUsers
+from tracevault.guard.checks import InputGuard
+from tracevault.guard.classifier import PromptGuard
 from tracevault.indexing.cli import build_embedder, build_store
 from tracevault.llm.client import GroqLLM
 from tracevault.rag.answer import Assistant
+from tracevault.rag.cache import AnswerCache
+from tracevault.rag.service import AskService
 from tracevault.retrieval.library import DocumentLibrary
 from tracevault.retrieval.retriever import Retriever
 
@@ -48,9 +53,22 @@ def create() -> FastAPI:
     # Rewording is a nice-to-have, so it gives up quickly instead of making the user wait.
     helper = GroqLLM(key, settings.helper_model, max_retries=1, max_wait=5)
 
+    retriever = Retriever(store, embedder)
+    guard = InputGuard(PromptGuard(key, settings.guard_model))
+    conninfo = postgres_conninfo(settings)
+    audit = PostgresAudit(conninfo)
+    audit.ensure_schema()
+    asking = AskService(
+        Assistant(retriever, llm, helper=helper, guard=guard),
+        audit,
+        cache=AnswerCache(retriever),
+        daily_limit=settings.daily_questions_per_user,
+    )
+
     return create_app(
-        users=PostgresUsers(postgres_conninfo(settings)),
-        assistant=Assistant(Retriever(store, embedder), llm, helper=helper),
+        users=PostgresUsers(conninfo),
+        asking=asking,
+        audit=audit,
         library=DocumentLibrary(store),
         jwt_secret=settings.jwt_secret.get_secret_value(),
         token_minutes=settings.access_token_minutes,

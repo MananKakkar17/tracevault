@@ -18,7 +18,7 @@ export interface Citation {
 
 /** One thing the server did while answering. */
 export interface Step {
-  kind: "search" | "answer" | "reword";
+  kind: "search" | "answer" | "reword" | "cleaned" | "blocked" | "cache";
   documents?: number | null;
   found?: boolean | null;
   query?: string | null;
@@ -29,6 +29,22 @@ export interface Answer {
   abstained: boolean;
   citations: Citation[];
   steps?: Step[];
+  blocked?: boolean;
+}
+
+export type AuditView = "all" | "questions" | "blocked" | "flagged" | "sign_ins";
+
+export interface AuditEntry {
+  at: string;
+  user_id: string;
+  event: "ask" | "login" | "login_failed" | "logout";
+  role: Role | null;
+  department: string | null;
+  question: string | null;
+  outcome: "answered" | "not_found" | "blocked" | "cached" | "limited" | "error" | null;
+  documents: string[];
+  flags: string[];
+  duration_ms: number;
 }
 
 export interface DocumentInfo {
@@ -96,5 +112,6 @@ export const api = {
     request<Answer>("/ask", { method: "POST", body: JSON.stringify({ question }), signal }),
   documents: () => request<DocumentInfo[]>("/documents"),
   document: (id: string) => request<DocumentDetail>(`/documents/${encodeURIComponent(id)}`),
+  audit: (view: AuditView) => request<AuditEntry[]>(`/audit?view=${view}`),
   health: () => request<{ status: string }>("/health"),
 };

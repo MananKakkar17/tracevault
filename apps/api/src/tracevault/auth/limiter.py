@@ -1,7 +1,7 @@
 """A small sliding-window limit: at most N hits per key in the last W seconds.
 
-Kept in this process's memory, which is enough for one server. Redis replaces it in
-Phase 5.
+Kept in this process's memory, which is enough for one server. The daily limit on questions
+is counted from the audit log instead, so it survives restarts.
 """
 
 import math

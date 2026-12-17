@@ -11,6 +11,7 @@ import { Upcoming } from "./pages/Upcoming";
 // Loaded only when visited, so signing in stays light.
 const Landing = lazy(() => import("./pages/Landing"));
 const Documents = lazy(() => import("./pages/Documents"));
+const Audit = lazy(() => import("./pages/Audit"));
 
 export const routes: RouteObject[] = [
   {
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
           { path: "/ask", element: <Ask /> },
           { path: "/documents", element: <Documents /> },
           { path: "/documents/:docId", element: <Documents /> },
+          { path: "/audit", element: <Audit /> },
           ...FEATURES.filter((f) => f.phase).map((feature) => ({
             path: feature.path,
             element: <Upcoming feature={feature} />,

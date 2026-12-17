@@ -48,7 +48,6 @@ export const FEATURES: Feature[] = [
     label: "Audit log",
     icon: ScrollText,
     minRole: "admin",
-    phase: 5,
     about: "Who asked what, which documents were used, and what was blocked.",
   },
   {

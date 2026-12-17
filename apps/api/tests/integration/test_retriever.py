@@ -83,3 +83,13 @@ def test_exact_words_from_a_forbidden_document_do_not_reach_it(
 @pytest.mark.parametrize("question", ["", "of the and", "???"])
 def test_a_question_without_any_keywords_still_searches(indexed, embedder, question):
     assert Retriever(indexed, embedder).search(question, DEMO_USERS["asha"])
+
+
+def test_the_fingerprint_lists_only_what_this_person_may_read_now(indexed, embedder, corpus_copy):
+    retriever = Retriever(indexed, embedder)
+    wanted = ("HR-005", "HR-007", "HR-002")  # readable, admin only, superseded
+    assert {d for d, _, _ in retriever.fingerprint(DEMO_USERS["asha"], wanted)} == {"HR-005"}
+    assert {d for d, _, _ in retriever.fingerprint(DEMO_USERS["dev"], wanted)} == {
+        "HR-005",
+        "HR-007",
+    }

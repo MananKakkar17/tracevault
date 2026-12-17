@@ -27,7 +27,7 @@ const PROMISES: { icon: LucideIcon; title: string; text: string }[] = [
 
 // A real sequence, so the numbers carry information.
 const STEPS = [
-  ["You ask", "Signed in as yourself, with your role and department read from the database."],
+  ["You ask", "Signed in as yourself. Attempts to give the AI orders are blocked, and everything is logged."],
   ["The vault filters", "Only current documents you are allowed to read can be searched."],
   ["The model reads", "The best matches go to the model. If they do not answer, it rewords and searches once more."],
   ["The answer is checked", "Citations must point to those documents, or the answer is withheld."],

@@ -11,6 +11,12 @@ function describe(step: Step) {
     return `Read ${count} ${count === 1 ? "document" : "documents"} you are allowed to see`;
   }
   if (step.kind === "answer") return step.found ? "Found the answer in them" : "They did not answer the question";
+  if (step.kind === "cleaned") {
+    const count = step.documents ?? 0;
+    return `Ignored text that tried to give the assistant orders, in ${count} ${count === 1 ? "document" : "documents"}`;
+  }
+  if (step.kind === "blocked") return "Stopped by a safety check";
+  if (step.kind === "cache") return "Reused the answer to this same question, after checking you can still read it";
   return "Reworded your question and searched again";
 }
 

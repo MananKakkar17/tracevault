@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None
     answer_model: str = "openai/gpt-oss-120b"
     helper_model: str = "openai/gpt-oss-20b"
+    guard_model: str = "meta-llama/llama-prompt-guard-2-86m"  # flags questions for review
+    daily_questions_per_user: int = 40  # one person must not use up the free daily quota
 
     # Postgres holds the user accounts.
     postgres_host: str = "127.0.0.1"
