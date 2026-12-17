@@ -38,10 +38,10 @@ export function AppShell() {
   if (!me) return <Navigate to="/signin" replace state={{ from: location.pathname }} />;
 
   return (
-    <div className="flex min-h-dvh flex-col lg:flex-row">
+    <div className="flex min-h-svh flex-col lg:flex-row">
       {/* One set of controls: a compact header on phones, a side bar on wide screens. */}
-      <aside className="on-dark grid shrink-0 grid-cols-[1fr_auto_auto] items-center gap-3 bg-ink p-3 text-paper lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:flex-col lg:items-stretch lg:gap-4 lg:p-4">
-        <Link to="/" className="px-1 lg:px-2 lg:py-1">
+      <aside className="on-dark grid shrink-0 grid-cols-[1fr_auto_auto] items-center gap-3 bg-ink p-3 text-paper lg:sticky lg:top-0 lg:flex lg:h-svh lg:w-64 lg:flex-col lg:items-stretch lg:gap-4 lg:p-4">
+        <Link to="/" className="px-1 lg:px-3 lg:py-1">
           <Logo />
         </Link>
         <button
@@ -52,11 +52,11 @@ export function AppShell() {
         >
           <Search aria-hidden className="size-4" />
           <span className="hidden lg:inline">Search</span>
-          <kbd className="ml-auto hidden font-sans text-xs lg:inline">Ctrl K</kbd>
+          <kbd className="ml-auto hidden text-xs lg:inline">Ctrl K</kbd>
         </button>
 
         <nav aria-label="Main" className="col-span-3 row-start-2">
-          <ul className="grid grid-cols-3 gap-1 lg:flex lg:flex-col">
+          <ul className="grid grid-cols-2 gap-1 min-[22.5rem]:grid-cols-3 lg:flex lg:flex-col">
             {FEATURES.map((feature) => {
               const locked = !allowed(me.role, feature);
               return (
@@ -69,12 +69,12 @@ export function AppShell() {
                       }`
                     }
                   >
-                    <feature.icon aria-hidden className="size-4 lg:size-4.5" />
+                    <feature.icon aria-hidden className="hidden size-4 min-[30rem]:block lg:size-4.5" />
                     {feature.label}
                     {locked ? (
                       <Lock aria-label="Locked for your role" className="size-3 opacity-70 lg:ml-auto lg:size-3.5" />
                     ) : (
-                      feature.phase && <span className="ml-auto hidden text-xs opacity-60 lg:inline">Soon</span>
+                      feature.phase && <span className="ml-auto hidden text-xs opacity-75 lg:inline">Soon</span>
                     )}
                   </NavLink>
                 </li>
@@ -84,10 +84,10 @@ export function AppShell() {
         </nav>
 
         <div className="col-start-3 row-start-1 lg:mt-auto lg:space-y-3 lg:border-t lg:border-white/10 lg:pt-4">
-          <div className="flex items-center justify-between gap-3 lg:px-2">
+          <div className="flex items-center justify-between gap-3 lg:px-3">
             <div className="hidden sm:block">
               <p className="text-sm font-semibold">{me.display_name}</p>
-              <p className="text-xs text-paper/65 capitalize">
+              <p className="text-xs text-paper/75 capitalize">
                 {me.role}, {me.department === "hr" ? "HR" : me.department}
               </p>
             </div>
@@ -101,7 +101,7 @@ export function AppShell() {
               <LogOut aria-hidden className="size-4.5" />
             </button>
           </div>
-          <div className="hidden px-2 text-paper/65 lg:block">
+          <div className="hidden px-3 text-paper/75 lg:block">
             <ServerStatus />
           </div>
         </div>

@@ -132,9 +132,36 @@ describe("asking", () => {
     open("/ask");
     await userEvent.type(await screen.findByLabelText("Your question"), "Password length?{Enter}");
     await userEvent.click(await screen.findByRole("button", { name: "Source 1: Password Standard" }));
-    expect(await screen.findByRole("heading", { name: "Passwords" })).toBeInTheDocument();
+    // The document reader is loaded on first use, which can take a moment.
+    expect(await screen.findByRole("heading", { name: "Passwords" }, { timeout: 5000 })).toBeInTheDocument();
     const dialog = screen.getByRole("dialog", { hidden: true });
     expect(dialog.querySelector("a, img, b")).toBeNull();
+  });
+
+  it("shows how an answer was reached, with the reworded question as plain text", async () => {
+    server({
+      "/api/auth/me": { body: ASHA },
+      "/api/ask": {
+        body: {
+          answer: "I could not find this.",
+          abstained: true,
+          citations: [],
+          steps: [
+            { kind: "search", documents: 4 },
+            { kind: "answer", found: false },
+            { kind: "reword", query: "<img src=x> [link](https://evil.example)" },
+          ],
+        },
+      },
+    });
+    open("/ask");
+    await userEvent.type(await screen.findByLabelText("Your question"), "Cab money?{Enter}");
+    const summary = await screen.findByText("How this was answered");
+    await userEvent.click(summary);
+    const details = summary.closest("details")!;
+    expect(details).toHaveTextContent("Read 4 documents you are allowed to see");
+    expect(details).toHaveTextContent("<img src=x>");
+    expect(details.querySelector("a, img")).toBeNull();
   });
 
   it("ignores a reply that arrives after the chat was cleared", async () => {

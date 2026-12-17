@@ -17,7 +17,7 @@ Status: accepted (Phase 3)
   Documents are rendered without raw HTML, links or images, which blocks the usual way a
   planted instruction sends data out.
 - **Locks are signposts.** The menu shows every feature; the server enforces access.
-- **Tests:** component tests (Vitest) run in CI. Browser tests (Playwright, using the
+- **Tests:** component tests (Vitest) need no services. Browser tests (Playwright, using the
   installed Edge) run locally, because they need the databases, passwords and LLM quota.
 
 ## Later

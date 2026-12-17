@@ -89,7 +89,13 @@ def main(argv: list[str] | None = None) -> int:
         max_retries=6,
         max_wait=90,
     )
-    assistant = Assistant(Retriever(store, embedder), llm)
+    helper = GroqLLM(
+        settings.groq_api_key.get_secret_value(),
+        settings.helper_model,
+        max_retries=6,
+        max_wait=90,
+    )
+    assistant = Assistant(Retriever(store, embedder), llm, helper=helper)
 
     records, passed = [], 0
     cases = load_cases(args.golden)
@@ -110,6 +116,7 @@ def main(argv: list[str] | None = None) -> int:
                 "answer": answer.text,
                 "cited": [c.doc_id for c in answer.citations],
                 "sources_seen": list(answer.sources_seen),
+                "steps": [asdict(step) for step in answer.steps],
                 "problems": problems,
             }
         )

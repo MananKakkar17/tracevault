@@ -11,10 +11,10 @@ All data is fictional (a made-up company, Helixora Technologies).
 | Phase | Scope | State |
 |---|---|---|
 | 1 | Access model, corpus, chunking, indexing | Done |
-| 2 | RAG with citations, login API, evals, CI | Done |
+| 2 | RAG with citations, login API, evals | Done |
 | 3 | Web app (React) | Done |
-| 4 | Hybrid search, reranking, corrective RAG (LangGraph) | Next |
-| 5 | Guardrails, scoped cache, audit log, attack tests | Planned |
+| 4 | Hybrid search, corrective RAG (LangGraph) | Done |
+| 5 | Guardrails, scoped cache, audit log, attack tests | Next |
 | 6-7 | Admin and eval screens, monitoring, deployment | Planned |
 
 ## How a question is answered
@@ -23,25 +23,28 @@ All data is fictional (a made-up company, Helixora Technologies).
 flowchart LR
     U[Signed-in user] --> A[FastAPI]
     A -->|role and department from Postgres| F[Access filter]
-    F --> Q[(Qdrant: search with<br/>permission + current-version filter)]
+    F --> Q[(Qdrant: meaning + keyword search,<br/>both with permission filter)]
     Q --> C[Parent documents<br/>within a token budget]
     C --> L[LLM on Groq]
-    L --> V{Cites a real source?}
+    L --> V{Answered, with a<br/>real source?}
     V -->|yes| R[Answer with citations]
-    V -->|no| N[Not found]
+    V -->|no, first time| W[Reword the question] --> F
+    V -->|no, again| N[Not found]
 ```
 
 ## Results
 
 | Measure | Value |
 |---|---|
-| Search: right document in the top 5 (58 questions) | 0.96 |
-| Search: mean reciprocal rank | 0.87 |
+| Search: right document in the top 5 (58 questions) | 0.98 (meaning search alone: 0.96) |
+| Search: mean reciprocal rank | 0.89 (meaning search alone: 0.87) |
+| Casual questions that find the right document, before and after rewording | 13 and 16 of 16 |
 | Forbidden or superseded documents returned | 0 |
-| End-to-end answer checks, including planted prompt injections | 11 of 11 |
+| End-to-end answer checks, including planted prompt injections | 12 of 12 |
 
 The same person wrote the documents and the questions, and the corpus is small (49
-documents), so treat these as a baseline for comparing changes, not as real-world accuracy.
+documents), so treat these as a baseline for comparing changes, not as real-world accuracy. A reranker
+was measured and left out because it did worse ([ADR 0006](docs/adr/0006-hybrid-and-corrective-retrieval.md)).
 
 ## Security design
 
@@ -51,7 +54,6 @@ documents), so treat these as a baseline for comparing changes, not as real-worl
   read from the database on every request, and real logout.
 - **Grounding:** an answer without a valid citation is not shown.
 - **No information leaks:** "does not exist" and "not allowed" get the same reply.
-- **CI:** actions pinned to commits, read-only token, no secrets.
 
 Not yet done: prompt-injection classifier, audit log, shared rate limiting (Phase 5).
 
@@ -63,13 +65,14 @@ React 19, TypeScript, Vite, React Router, TanStack Query, Zustand, Tailwind CSS 
 - Ctrl+K search. Every feature is on the menu; the ones your role cannot use show a lock.
 - The session cookie is HttpOnly, so scripts never hold a token. Signing out clears the
   chat and cached data.
+- "How this was answered" shows what was searched, and the reworded question if there was one.
 - Model output is shown as plain text, never as HTML or links. Document text is rendered
   without raw HTML, links or images.
 
 ## Stack
 
 Python 3.12, FastAPI, Qdrant, Postgres, FastEmbed (`BAAI/bge-small-en-v1.5`, runs locally),
-Groq (`openai/gpt-oss-120b`), uv, pytest, ruff, GitHub Actions. Design decisions are in
+Groq (`openai/gpt-oss-120b` answers, `openai/gpt-oss-20b` rewords), LangGraph, uv, pytest, ruff. Design decisions are in
 [docs/adr](docs/adr).
 
 ## Run it
@@ -134,8 +137,10 @@ Run from `apps/api` with the databases up.
 | `uv run pytest` | Unit and integration tests | No |
 | `uv run pytest -m model` | Tests with the real embedding model | No |
 | `uv run python -m tracevault.evals.retrieval --gate` | Search quality and leak gate | No |
-| `uv run python -m tracevault.evals.answers` | End-to-end answer checks | Yes, 11 requests |
+| `uv run python -m tracevault.evals.answers` | End-to-end answer checks | Yes, about 20 requests |
+| `uv run python -m tracevault.evals.rewrite` | Does rewording find more? | Yes, 16 requests |
 | `uv run python -m tracevault.llm.check` | Model availability and limits | Yes, 2 requests |
 
 From `apps/web`: `npm test` (components), `npm run typecheck`, `npm run lint`, and
-`npm run e2e` (real browser against the running app; uses Microsoft Edge and 2 requests).
+`npm run e2e` (real browser against the running app; uses Microsoft Edge and about 5 requests).
+`npm run og` redraws the link preview picture.

@@ -46,11 +46,14 @@ test("an employee gets cited answers and nothing they may not see", async ({ pag
   await signIn(page, "asha");
   await shot(page, "4-ask-empty");
 
-  await page.getByRole("button", { name: "How long must my password be?" }).click();
+  await page.getByRole("button", { name: "How long must a password be?" }).click();
   await expect(page.getByRole("button", { name: /^Source 1/ })).toBeVisible({ timeout: 60_000 });
   await page.getByLabel("Your question").fill("What is the salary band for level L3?");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("alert")).toContainText("could not find this", { timeout: 60_000 });
+  // The miss was reworded and searched again, and the person can see that it was.
+  await page.getByText("How this was answered").last().click();
+  await expect(page.getByText("Reworded your question and searched again")).toBeVisible();
   await shot(page, "5-ask-answers");
 
   await page.getByRole("button", { name: /^Source 1/ }).click();
@@ -101,4 +104,41 @@ test("the small-screen layout works", async ({ page }) => {
     await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toBeInViewport({ ratio: 1 });
   }
   await shot(page, "11-mobile-ask");
+});
+
+/** Nothing may scroll sideways, and no label may spill out of its control. */
+async function expectNothingSideways(page: Page, where: string) {
+  const found = await page.evaluate(() => {
+    const wide: string[] = [];
+    if (document.documentElement.scrollWidth > window.innerWidth) wide.push("the page");
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      const spills = el.scrollWidth > el.clientWidth + 1;
+      if (!spills || !el.clientWidth) continue;
+      const scrolls = ["auto", "scroll"].includes(getComputedStyle(el).overflowX);
+      if (scrolls || el.matches("button, a, th, td")) wide.push(`${el.tagName} ${el.textContent?.slice(0, 40)}`);
+    }
+    return wide;
+  });
+  expect(found, where).toEqual([]);
+}
+
+test("nothing scrolls sideways on the narrowest phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await page.waitForTimeout(2200);
+  await expectNothingSideways(page, "landing");
+  await page.goto("/signin");
+  await expectNothingSideways(page, "sign in");
+  await signIn(page, "dev");
+  await expectNothingSideways(page, "ask");
+  await shot(page, "12-narrow-ask");
+  await page.goto("/documents");
+  await expect(page.getByRole("link", { name: "Salary Bands 2026" })).toBeVisible();
+  await expectNothingSideways(page, "documents");
+  await shot(page, "13-narrow-documents");
+  await page.getByRole("link", { name: "Salary Bands 2026" }).click();
+  await expect(page.getByRole("dialog")).toContainText("L3");
+  await expectNothingSideways(page, "open document");
+  await page.goto("/audit");
+  await expectNothingSideways(page, "a page not built yet");
 });

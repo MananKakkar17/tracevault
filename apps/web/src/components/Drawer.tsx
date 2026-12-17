@@ -20,7 +20,7 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
       // dialog, so only react if it is still closed.
       onClose={() => !ref.current?.open && onClose()}
       onClick={(event) => event.target === ref.current && onClose()}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-xl bg-transparent p-0"
+      className="m-0 ml-auto h-svh max-h-none w-full max-w-xl overflow-hidden bg-transparent p-0"
     >
       <motion.div
         initial={{ x: 48, opacity: 0 }}

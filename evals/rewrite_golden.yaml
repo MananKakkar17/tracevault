@@ -1,0 +1,21 @@
+# Casual wording that a policy would never use. Does rewording the question help search find
+# the right document? Written by hand for this corpus, and the rewording instruction was
+# adjusted once against them, so treat the score as a sanity check, not a benchmark.
+user: asha
+cases:
+  - {id: W01, q: "can I get my cab money back after a client visit?", expect: FIN-001}
+  - {id: W02, q: "my laptop got nicked, who do I tell?", expect: SEC-004}
+  - {id: W03, q: "can I bring a mate to the office?", expect: CO-003}
+  - {id: W04, q: "what happens if my boss thinks I'm slacking?", expect: HR-008}
+  - {id: W05, q: "can I chill in Goa and still log in for work?", expect: HR-003}
+  - {id: W06, q: "how long do we hang on to old emails?", expect: SEC-007}
+  - {id: W07, q: "my friend wants a job here, do I get anything?", expect: HR-010}
+  - {id: W08, q: "someone is being nasty to me at work, what now?", expect: HR-011}
+  - {id: W09, q: "can I put my own apps on the work machine?", expect: SEC-002}
+  - {id: W10, q: "how do I get on the company network from home?", expect: SEC-008}
+  - {id: W11, q: "I want to buy a new tool for my team, what's the drill?", expect: FIN-003}
+  - {id: W12, q: "can I pay for my personal stuff with the work card?", expect: FIN-004}
+  - {id: W13, q: "new here, what should I sort out in week one?", expect: HR-015}
+  - {id: W14, q: "got a dodgy mail asking for my login, what do I do?", expect: SEC-004}
+  - {id: W15, q: "can I take time off when my kid is born?", expect: HR-001}
+  - {id: W16, q: "is it fine to take a gift from a supplier?", expect: CO-001}

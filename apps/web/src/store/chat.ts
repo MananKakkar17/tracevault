@@ -3,7 +3,7 @@
 
 import { create } from "zustand";
 
-import { api, ApiError, type Citation } from "../lib/api";
+import { api, ApiError, type Citation, type Step } from "../lib/api";
 
 export type Turn = {
   id: number;
@@ -12,6 +12,7 @@ export type Turn = {
   answer?: string;
   abstained?: boolean;
   citations?: Citation[];
+  steps?: Step[];
   problem?: string;
   seconds?: number;
 };
@@ -50,6 +51,7 @@ export const useChat = create<ChatState>((set, get) => {
           answer: reply.answer,
           abstained: reply.abstained,
           citations: reply.citations,
+          steps: reply.steps,
           seconds: (performance.now() - started) / 1000,
         });
       } catch (error) {

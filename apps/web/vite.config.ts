@@ -3,6 +3,9 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+// The public address, used by the link preview tags. Render provides its own variable.
+process.env.VITE_SITE_URL ??= process.env.RENDER_EXTERNAL_URL ?? "";
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {

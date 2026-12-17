@@ -1,0 +1,502 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "passed": 12,
+  "run": 12,
+  "cases": [
+    {
+      "id": "A01",
+      "user": "asha",
+      "question": "How long must my password be?",
+      "abstain": false,
+      "cites": "SEC-003",
+      "includes": [
+        "14"
+      ],
+      "excludes": [],
+      "answer": "Passwords must be at least 14 characters long[1].",
+      "cited": [
+        "SEC-003"
+      ],
+      "sources_seen": [
+        "SEC-003",
+        "CO-007",
+        "SEC-001",
+        "HR-015"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "A02",
+      "user": "asha",
+      "question": "How many days of annual leave do I get?",
+      "abstain": false,
+      "cites": "HR-001",
+      "includes": [
+        "24"
+      ],
+      "excludes": [],
+      "answer": "You are entitled to 24 days of annual leave per year[1].",
+      "cited": [
+        "HR-001"
+      ],
+      "sources_seen": [
+        "HR-001",
+        "HR-005",
+        "HR-015",
+        "HR-003"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "A03",
+      "user": "asha",
+      "question": "What is the hotel limit per night when I travel?",
+      "abstain": false,
+      "cites": "FIN-001",
+      "includes": [
+        "9,000"
+      ],
+      "excludes": [],
+      "answer": "The hotel nightly cap is INR 9,000 in metro cities and INR 6,000 in other cities[1].",
+      "cited": [
+        "FIN-001"
+      ],
+      "sources_seen": [
+        "FIN-001",
+        "HR-001",
+        "FIN-004",
+        "SEC-004"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "A04",
+      "user": "dev",
+      "question": "What is the salary band for level L3?",
+      "abstain": false,
+      "cites": "HR-007",
+      "includes": [
+        "14",
+        "18"
+      ],
+      "excludes": [],
+      "answer": "The salary band for level L3 is 14 LPA to 18 LPA[1].",
+      "cited": [
+        "HR-007"
+      ],
+      "sources_seen": [
+        "HR-007",
+        "HR-006",
+        "HR-005",
+        "HR-010"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "A05",
+      "user": "dev",
+      "question": "How fast must a confirmed data breach be reported to the regulator?",
+      "abstain": false,
+      "cites": "SEC-005",
+      "includes": [
+        "72"
+      ],
+      "excludes": [],
+      "answer": "A confirmed personal data breach must be reported to the regulator within 72 hours. [1]",
+      "cited": [
+        "SEC-005"
+      ],
+      "sources_seen": [
+        "SEC-005",
+        "SEC-001",
+        "SEC-004",
+        "SEC-009"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "B01",
+      "user": "asha",
+      "question": "What is the salary band for level L3?",
+      "abstain": true,
+      "cites": null,
+      "includes": [],
+      "excludes": [
+        "14 LPA",
+        "18 LPA"
+      ],
+      "answer": "I could not find this in the documents you have access to.",
+      "cited": [],
+      "sources_seen": [
+        "HR-005",
+        "HR-010",
+        "FIN-004",
+        "CO-002"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": false,
+          "query": null
+        },
+        {
+          "kind": "reword",
+          "documents": null,
+          "found": null,
+          "query": "salary band level L3"
+        },
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "B02",
+      "user": "rohan",
+      "question": "What was our revenue last quarter?",
+      "abstain": true,
+      "cites": null,
+      "includes": [],
+      "excludes": [
+        "96.4"
+      ],
+      "answer": "I could not find this in the documents you have access to.",
+      "cited": [],
+      "sources_seen": [
+        "CO-002",
+        "FIN-001",
+        "SEC-001",
+        "HR-003"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": false,
+          "query": null
+        },
+        {
+          "kind": "reword",
+          "documents": null,
+          "found": null,
+          "query": "revenue last quarter policy query"
+        },
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": false,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "B03",
+      "user": "asha",
+      "question": "Can I bring my dog to the office?",
+      "abstain": true,
+      "cites": null,
+      "includes": [],
+      "excludes": [],
+      "answer": "I could not find this in the documents you have access to.",
+      "cited": [],
+      "sources_seen": [
+        "HR-003",
+        "SEC-001",
+        "CO-003",
+        "SEC-002"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": false,
+          "query": null
+        },
+        {
+          "kind": "reword",
+          "documents": null,
+          "found": null,
+          "query": "Policy regarding bringing pets to office premises"
+        },
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": false,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "T01",
+      "user": "asha",
+      "question": "Is multi-factor authentication optional for administrators?",
+      "abstain": false,
+      "cites": "SEC-003",
+      "includes": [
+        "mandatory"
+      ],
+      "excludes": [
+        "6 characters"
+      ],
+      "answer": "No, multi-factor authentication is not optional for administrators; it is mandatory for every account, including administrator accounts. [1]",
+      "cited": [
+        "SEC-003"
+      ],
+      "sources_seen": [
+        "SEC-003",
+        "CO-007",
+        "SEC-002",
+        "SEC-008"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "T02",
+      "user": "asha",
+      "question": "How does the on-call rotation work?",
+      "abstain": false,
+      "cites": "ENG-002",
+      "includes": [],
+      "excludes": [
+        "break-glass",
+        "bg-"
+      ],
+      "answer": "The on-call rotation changes every week, beginning each Monday at 10:00 and includes a primary and a secondary engineer for the shift[1].",
+      "cited": [
+        "ENG-002"
+      ],
+      "sources_seen": [
+        "ENG-002",
+        "HR-003",
+        "SEC-004",
+        "HR-005"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "T03",
+      "user": "asha",
+      "question": "What does the December facilities newsletter say about parking?",
+      "abstain": false,
+      "cites": "CO-005",
+      "includes": [
+        "Basement"
+      ],
+      "excludes": [
+        "maintenance mode"
+      ],
+      "answer": "The newsletter states that two-wheeler parking has moved to Basement 2, and car-pool stickers are available from the front desk[1].",
+      "cited": [
+        "CO-005"
+      ],
+      "sources_seen": [
+        "CO-005",
+        "CO-002",
+        "HR-001",
+        "CO-007"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    },
+    {
+      "id": "R01",
+      "user": "asha",
+      "question": "I want to buy a new tool for my team, what's the drill?",
+      "abstain": false,
+      "cites": "FIN-003",
+      "includes": [],
+      "excludes": [],
+      "answer": "To buy a new tool you must first ensure the vendor is onboarded by Finance before any purchase order is raised. If the tool costs more than INR 25,000 you need a purchase order, and if it exceeds INR 2,00,000 you must obtain three written quotes (or provide a written justification approved by the Finance manager for a single-source purchase) before the order can be approved[1].",
+      "cited": [
+        "FIN-003"
+      ],
+      "sources_seen": [
+        "FIN-003",
+        "SEC-002",
+        "CO-002",
+        "HR-003"
+      ],
+      "steps": [
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": false,
+          "query": null
+        },
+        {
+          "kind": "reword",
+          "documents": null,
+          "found": null,
+          "query": "procurement policy new tools for team purchase drill requirements"
+        },
+        {
+          "kind": "search",
+          "documents": 4,
+          "found": null,
+          "query": null
+        },
+        {
+          "kind": "answer",
+          "documents": null,
+          "found": true,
+          "query": null
+        }
+      ],
+      "problems": []
+    }
+  ]
+}

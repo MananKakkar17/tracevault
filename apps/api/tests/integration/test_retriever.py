@@ -68,3 +68,18 @@ def test_the_second_permission_check_holds_even_if_the_search_filter_is_broken(
     }
     assert found <= allowed
     assert "HR-007" not in found
+
+
+@pytest.mark.parametrize("question", ["PT-2026-014", "Salary Bands 2026 HR-007"])
+def test_exact_words_from_a_forbidden_document_do_not_reach_it(
+    indexed, embedder, corpus_copy, question
+):
+    # The keyword half of the search is the one an exact code or title would slip through.
+    asha = DEMO_USERS["asha"]
+    found = {s.doc_id for s in everything(indexed, embedder).search(question, asha)}
+    assert found <= readable(corpus_copy, asha)
+
+
+@pytest.mark.parametrize("question", ["", "of the and", "???"])
+def test_a_question_without_any_keywords_still_searches(indexed, embedder, question):
+    assert Retriever(indexed, embedder).search(question, DEMO_USERS["asha"])

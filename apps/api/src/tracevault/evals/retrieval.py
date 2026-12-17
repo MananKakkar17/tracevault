@@ -24,8 +24,9 @@ from qdrant_client import models
 
 from tracevault.core.settings import get_settings
 from tracevault.indexing.cli import build_embedder, build_store
+from tracevault.indexing.embeddings import EmbeddingProvider
 from tracevault.indexing.sparse import SparseEncoder
-from tracevault.indexing.store import SPARSE, ChunkStore
+from tracevault.indexing.store import DENSE, SPARSE, ChunkStore
 from tracevault.ingestion.chunk_report import DEFAULT_ROOT
 from tracevault.ingestion.frontmatter import load_corpus
 from tracevault.policy.demo_users import DEMO_USERS
@@ -156,8 +157,23 @@ def gate(report: Report, thresholds: dict[str, float]) -> list[str]:
     return problems
 
 
-def meaning_search(retriever: Retriever) -> SearchFn:
+def app_search(retriever: Retriever) -> SearchFn:
     return lambda question, user: [s.doc_id for s in retriever.search(question, user)]
+
+
+def meaning_search(store: ChunkStore, embedder: EmbeddingProvider, limit: int = 100) -> SearchFn:
+    def search(question: str, user: User) -> list[str]:
+        points = store.client.query_points(
+            store.collection,
+            query=embedder.embed_query(question),
+            using=DENSE,
+            query_filter=search_filter(user),
+            limit=limit,
+            with_payload=["doc_id"],
+        ).points
+        return list(dict.fromkeys(point.payload["doc_id"] for point in points))
+
+    return search
 
 
 def keyword_search(store: ChunkStore, limit: int = 100) -> SearchFn:
@@ -207,18 +223,19 @@ def main(argv: list[str] | None = None) -> int:
     everything = Retriever(store, embedder, candidates=200, max_sources=100, token_budget=1_000_000)
     production = Retriever(store, embedder)  # exactly what the model receives
 
-    report = evaluate(
-        cases, meaning_search(everything), superseded, context=meaning_search(production)
-    )
+    report = evaluate(cases, app_search(everything), superseded, context=app_search(production))
+    meaning = evaluate(cases, meaning_search(store, embedder), superseded)
     keywords = evaluate(cases, keyword_search(store), superseded)
 
-    _show("Meaning search (what the app uses now)", report)
+    _show("Combined search (what the app uses)", report)
+    _show("Meaning search alone (for comparison)", meaning)
     _show("Keyword search alone (for comparison)", keywords)
     totals = report.totals()
+    everyone = (report, meaning, keywords)
     print(
         f"\n{totals['questions']} questions | right document sent to the model: "
-        f"{totals['in_context']:.2f} | leaks {report.leaks + keywords.leaks} | "
-        f"outdated {report.outdated + keywords.outdated}"
+        f"{totals['in_context']:.2f} | leaks {sum(r.leaks for r in everyone)} | "
+        f"outdated {sum(r.outdated for r in everyone)}"
     )
     misses = [r for r in report.results if r.recall_at_5 is not None and r.recall_at_5 < 1]
     wanted = {case.id: case for case in cases}
@@ -233,7 +250,8 @@ def main(argv: list[str] | None = None) -> int:
         args.save.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "embedding_model": embedder.model_name,
-            "meaning": {"totals": totals, "cases": [asdict(r) for r in report.results]},
+            "combined": {"totals": totals, "cases": [asdict(r) for r in report.results]},
+            "meaning": {"totals": meaning.totals()},
             "keywords": {"totals": keywords.totals()},
         }
         args.save.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

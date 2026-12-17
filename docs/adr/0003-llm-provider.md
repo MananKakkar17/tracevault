@@ -23,7 +23,7 @@ provider or model is a small change.
 
 ## Consequences for the design
 
-- **CI never calls Groq.** Retrieval metrics (Recall@5, MRR) need no LLM; unit tests use
+- **Automated tests never call Groq.** Retrieval metrics (Recall@5, MRR) need no LLM; unit tests use
   `FakeLLM`. Answer-quality evals run by hand on a small set, and their results are saved.
 - **8,000 tokens a minute** limits how much context one question can carry, so the context
   sent to the model has a token budget.

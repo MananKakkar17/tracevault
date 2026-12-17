@@ -7,8 +7,8 @@
 # The gate used in CI. Set a little below the measured baseline, so a real drop fails the
 # build while ordinary noise does not. Leaks and old versions must always be zero.
 thresholds:
-  recall_at_5: 0.92  # baseline 0.96 (2026-12-16)
-  mrr: 0.82          # baseline 0.87
+  recall_at_5: 0.95  # measured 0.98 with combined search (2026-12-17)
+  mrr: 0.86          # measured 0.89
 
 cases:
   # Everyday wording that does not copy the document's words

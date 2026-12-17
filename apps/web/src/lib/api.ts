@@ -16,10 +16,19 @@ export interface Citation {
   title: string;
 }
 
+/** One thing the server did while answering. */
+export interface Step {
+  kind: "search" | "answer" | "reword";
+  documents?: number | null;
+  found?: boolean | null;
+  query?: string | null;
+}
+
 export interface Answer {
   answer: string;
   abstained: boolean;
   citations: Citation[];
+  steps?: Step[];
 }
 
 export interface DocumentInfo {

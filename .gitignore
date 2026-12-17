@@ -29,3 +29,7 @@ LEARNING.md
 # browser test output
 test-results/
 playwright-report/
+
+# Local tooling and workflow files, kept on this machine only
+.claude/
+.github/

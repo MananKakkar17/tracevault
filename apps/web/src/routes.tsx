@@ -19,7 +19,7 @@ export const routes: RouteObject[] = [
       {
         path: "/",
         element: (
-          <Suspense fallback={<div className="min-h-dvh bg-ink" />}>
+          <Suspense fallback={<div className="min-h-svh bg-ink" />}>
             <Landing />
           </Suspense>
         ),

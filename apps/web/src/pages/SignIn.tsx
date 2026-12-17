@@ -38,7 +38,7 @@ export default function SignIn() {
   if (me) return <Navigate to={from} replace />;
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
+    <div className="grid min-h-svh lg:grid-cols-[1fr_1.1fr]">
       <title>Sign in to TraceVault</title>
 
       <div className="on-dark flex flex-col gap-8 bg-ink p-6 text-paper lg:p-12">
@@ -65,7 +65,7 @@ export default function SignIn() {
                   }`}
                 >
                   <span className="font-semibold">{person.name}</span>
-                  <span className="ml-2 text-sm text-paper/60">{person.job}</span>
+                  <span className="ml-2 text-sm text-paper/75">{person.job}</span>
                   <span className="mt-0.5 block text-sm text-paper/70">{person.sees}</span>
                 </button>
               </li>

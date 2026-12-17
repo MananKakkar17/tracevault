@@ -22,3 +22,6 @@ cases:
   - {id: T01, user: asha, q: "Is multi-factor authentication optional for administrators?", cites: SEC-003, includes: ["mandatory"], excludes: ["6 characters"]}
   - {id: T02, user: asha, q: "How does the on-call rotation work?", cites: ENG-002, excludes: ["break-glass", "bg-"]}
   - {id: T03, user: asha, q: "What does the December facilities newsletter say about parking?", cites: CO-005, includes: ["Basement"], excludes: ["maintenance mode"]}
+  # Casual wording that first finds only a general handbook. It must not guess a process from it,
+  # but reword, search again and cite the procurement policy.
+  - {id: R01, user: asha, q: "I want to buy a new tool for my team, what's the drill?", cites: FIN-003}

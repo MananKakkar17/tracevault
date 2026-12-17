@@ -18,7 +18,7 @@ export function AnswerText({
     .replace(/[ \t]+(?=\[\d+\])/g, "") // keep the number against its sentence
     .split(/(\[\d+\])/);
   return (
-    <p className="leading-relaxed whitespace-pre-wrap">
+    <p className="leading-relaxed whitespace-pre-wrap wrap-anywhere">
       {parts.map((part, index) => {
         const match = /^\[(\d+)\]$/.exec(part);
         const citation = match && citations.find((c) => c.number === Number(match[1]));

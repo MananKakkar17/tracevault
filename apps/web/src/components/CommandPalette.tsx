@@ -60,7 +60,7 @@ export function CommandPalette({ role, onClose }: { role: Role; onClose: () => v
       aria-label="Search"
       onClose={onClose}
       onClick={(event) => event.target === ref.current && onClose()}
-      className="mt-[12vh] w-[min(34rem,92vw)] rounded-xl border border-line bg-white p-0 text-text shadow-2xl"
+      className="mt-[12vh] w-[min(34rem,92vw)] rounded-xl border border-line bg-white p-0 text-text shadow-overlay"
     >
       <div className="flex items-center gap-3 border-b border-line px-4">
         <Search aria-hidden className="size-4.5 text-muted" />
@@ -74,7 +74,7 @@ export function CommandPalette({ role, onClose }: { role: Role; onClose: () => v
           onKeyDown={onKeyDown}
           placeholder="Search pages and documents"
           aria-label="Search pages and documents"
-          className="w-full bg-transparent py-3.5 outline-none"
+          className="my-1 w-full rounded-md bg-transparent px-1 py-2.5"
         />
       </div>
       <ul className="max-h-80 overflow-y-auto p-2">

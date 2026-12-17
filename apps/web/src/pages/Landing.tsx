@@ -29,14 +29,14 @@ const PROMISES: { icon: LucideIcon; title: string; text: string }[] = [
 const STEPS = [
   ["You ask", "Signed in as yourself, with your role and department read from the database."],
   ["The vault filters", "Only current documents you are allowed to read can be searched."],
-  ["The model reads", "The best matching documents go to the model, and nothing else."],
+  ["The model reads", "The best matches go to the model. If they do not answer, it rewords and searches once more."],
   ["The answer is checked", "Citations must point to those documents, or the answer is withheld."],
 ];
 
 const MEASURED = [
-  ["96%", "of 48 answerable test questions found the right document in the top five"],
+  ["98%", "of 48 answerable test questions found the right document in the top five"],
   ["0", "restricted or outdated documents returned across 58 test questions"],
-  ["11 of 11", "end-to-end checks passed, including planted prompt injections"],
+  ["12 of 12", "end-to-end checks passed, including planted prompt injections"],
 ];
 
 export default function Landing() {
@@ -84,7 +84,7 @@ export default function Landing() {
         </div>
       </div>
 
-      <section aria-label="Example" className="mx-auto -mt-20 max-w-4xl px-5">
+      <section aria-label="Example" className="mx-auto -mt-20 max-w-6xl px-5">
         <PersonaDemo />
       </section>
 
@@ -127,8 +127,8 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="on-dark bg-ink px-5 py-10 text-sm text-paper/70">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+      <footer className="on-dark bg-ink py-10 text-sm text-paper/70">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5">
           <Logo className="text-paper" />
           <p>All company data shown here is fictional.</p>
           <a href={REPOSITORY} className="underline underline-offset-4 hover:text-paper">

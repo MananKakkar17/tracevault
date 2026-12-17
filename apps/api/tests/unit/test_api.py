@@ -10,7 +10,7 @@ from tracevault.auth.passwords import hash_password
 from tracevault.db.users import Account, MemoryUsers, UserStoreError
 from tracevault.llm.client import LLMError, QuotaError
 from tracevault.policy.models import Role
-from tracevault.rag.answer import Answer, Citation
+from tracevault.rag.answer import Answer, Citation, Step
 from tracevault.retrieval.library import DocumentInfo
 
 PASSWORD = "a-test-password"
@@ -31,6 +31,7 @@ class StubAssistant:
             "Fourteen [1].",
             (Citation(1, "SEC-003", "Password Standard"),),
             reason="internal",
+            steps=(Step("search", documents=2),),
             sources_seen=("SEC-003", "CO-007"),
         )
 
@@ -125,6 +126,8 @@ def test_ask_returns_the_answer_without_internal_details(client, assistant):
         "answer": "Fourteen [1].",
         "abstained": False,
         "citations": [{"number": 1, "doc_id": "SEC-003", "title": "Password Standard"}],
+        # Nothing about why, which documents were read, or what the model cost.
+        "steps": [{"kind": "search", "documents": 2, "found": None, "query": None}],
     }
     assert assistant.asked[0][0] == "Password length?"
 

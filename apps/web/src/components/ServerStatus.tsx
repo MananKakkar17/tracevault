@@ -10,7 +10,7 @@ export function ServerStatus() {
     refetchInterval: (query) => (query.state.status === "success" ? 60_000 : 5_000),
   });
   const label = isSuccess ? "Server online" : isError ? "Server unreachable" : "Server waking up";
-  const dot = isSuccess ? "bg-emerald-400" : isError ? "bg-amber-400" : "animate-pulse bg-amber-300";
+  const dot = isSuccess ? "bg-ok" : isError ? "bg-caution" : "animate-pulse bg-caution";
   return (
     <span role="status" className="flex items-center gap-2 text-xs">
       <span aria-hidden className={`size-2 rounded-full ${dot}`} />

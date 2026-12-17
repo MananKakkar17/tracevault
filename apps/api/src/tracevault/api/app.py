@@ -55,10 +55,18 @@ class CitationOut(BaseModel):
     title: str
 
 
+class StepOut(BaseModel):
+    kind: str
+    documents: int | None = None
+    found: bool | None = None
+    query: str | None = None
+
+
 class AskOut(BaseModel):
     answer: str
     abstained: bool
     citations: list[CitationOut]
+    steps: list[StepOut] = []
 
 
 class DocumentOut(BaseModel):
@@ -214,6 +222,7 @@ def create_app(
                 CitationOut(number=c.number, doc_id=c.doc_id, title=c.title)
                 for c in answer.citations
             ],
+            steps=[StepOut(**vars(step)) for step in answer.steps],
         )
 
     if library is not None:

@@ -2,25 +2,62 @@
 @import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/instrument-sans";
 
+/* The design system. Every shade sits on the crimson hue (oklch 16), and components use
+ * these names, never their own colour values. */
 @theme {
-  --color-ink: #1a0b12;
-  --color-ink-soft: #2e1720;
+  --color-ink: #1b0b0c;
+  --color-ink-soft: #301719;
+  --color-shade-deep: #4c2427;
+  --color-shade-mid: #7c4448;
   --color-crimson: #d81e4a;
   --color-crimson-deep: #a81437;
   --color-ember: #fb923c;
   --color-paper: #fbf4f3;
-  --color-line: #efdfdd;
-  --color-text: #2a161e;
-  --color-muted: #75585f;
+  --color-line: #efdfde;
+  --color-text: #2b1617;
+  --color-muted: #765859;
   /* Problems and blocked states are amber with an icon, never red: red is the brand. */
   --color-warn: #8a4b06;
   --color-warn-bg: #fdf0d5;
+  --color-ok: #34d399;
+  --color-caution: #fbbf24;
 
   --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  /* Small text is never thin: at least 13px and medium weight. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-xs--font-weight: 500;
+
+  /* Shadows take the hue of what they fall on, never plain black. */
+  --shadow-card: 0 24px 60px -24px color-mix(in oklab, var(--color-ink) 45%, transparent);
+  --shadow-overlay: 0 24px 70px -16px color-mix(in oklab, var(--color-ink) 55%, transparent);
 }
 
 @layer base {
+  html {
+    hanging-punctuation: first last;
+  }
+  code,
+  kbd,
+  pre {
+    font-family: var(--font-mono);
+    font-variant-numeric: slashed-zero;
+  }
+  /* A highlight reaches a little past its words, and the words stay where they were. */
+  mark {
+    background: color-mix(in oklab, var(--color-ember) 35%, transparent);
+    color: inherit;
+    padding-inline: 0.2em;
+    margin-inline: -0.2em;
+    border-radius: 0.2em;
+    box-decoration-break: clone;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-ember) 45%, transparent);
+  }
   body {
     background: var(--color-paper);
     color: var(--color-text);
@@ -51,12 +88,12 @@
     margin: auto;
   }
   dialog::backdrop {
-    background: rgb(26 11 18 / 0.45);
+    background: color-mix(in oklab, var(--color-ink) 45%, transparent);
   }
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors;
 }
 @utility btn-primary {
   @apply btn bg-crimson text-white hover:bg-crimson-deep disabled:opacity-60;
@@ -69,6 +106,9 @@
 }
 
 /* Rendered policy documents */
+.doc {
+  overflow-wrap: anywhere;
+}
 .doc h1 {
   @apply mb-3 text-2xl font-bold;
 }

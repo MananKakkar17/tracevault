@@ -23,7 +23,7 @@ export function PersonaDemo() {
   const knows = person.opens.includes("HR-007");
 
   return (
-    <div className="rounded-2xl bg-white p-6 text-text shadow-[0_24px_60px_-24px_rgb(26_11_18/0.45)] sm:p-8">
+    <div className="rounded-2xl bg-white p-6 text-text shadow-card sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-xl font-bold">One question, three people</h2>
         <div role="group" aria-label="Ask as" className="flex gap-1 rounded-lg bg-paper p-1">
@@ -33,7 +33,7 @@ export function PersonaDemo() {
               type="button"
               aria-pressed={i === index}
               onClick={() => setIndex(i)}
-              className={`rounded-md px-3 py-1.5 text-sm font-semibold ${
+              className={`rounded-md px-3 py-1.5 text-sm font-semibold whitespace-nowrap ${
                 i === index ? "bg-ink text-paper" : "text-muted hover:text-text"
               }`}
             >
@@ -44,7 +44,7 @@ export function PersonaDemo() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-[1.2fr_1fr]">
+      <div className="mt-6 grid gap-6 md:grid-cols-[1.15fr_1fr]">
         <div>
           <p className="ml-auto w-fit rounded-2xl rounded-br-sm bg-crimson px-4 py-2.5 text-sm text-white">
             What is the salary band for level L3?

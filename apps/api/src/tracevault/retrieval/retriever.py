@@ -1,9 +1,13 @@
-"""Baseline retrieval: meaning search, filtered by permission and version, small to big.
+"""Hybrid retrieval: meaning and keywords, filtered by permission and version, small to big.
 
-1. Search the small chunks, with the access rule and "current version only" applied
-   inside the search, so forbidden or outdated text is never a candidate.
-2. Hand the model each matching chunk's whole parent document, best first, until the
+1. Search the small chunks twice, by meaning (dense vectors) and by exact words (BM25),
+   with the access rule and "current version only" applied inside both searches, so
+   forbidden or outdated text is never a candidate.
+2. Merge the two rankings by position (weighted reciprocal rank fusion).
+3. Hand the model each matching chunk's whole parent document, best first, until the
    token budget is full.
+
+Why these settings, and why no reranker: docs/adr/0006.
 """
 
 import logging
@@ -12,13 +16,17 @@ from dataclasses import dataclass
 from qdrant_client import models
 
 from tracevault.indexing.embeddings import EmbeddingProvider
-from tracevault.indexing.store import DENSE, ChunkStore
+from tracevault.indexing.sparse import SparseEncoder
+from tracevault.indexing.store import DENSE, SPARSE, ChunkStore
 from tracevault.ingestion.chunker import estimate_tokens
 from tracevault.policy.models import AccessLevel, Document, User
 from tracevault.policy.qdrant_filter import acl_filter
 from tracevault.policy.rules import can_read
 
 log = logging.getLogger(__name__)
+
+# Measured on the golden questions: meaning counts twice as much as keywords.
+FUSION = models.RrfQuery(rrf=models.Rrf(k=2, weights=[2.0, 1.0]))
 
 
 @dataclass(frozen=True)
@@ -62,16 +70,37 @@ class Retriever:
         self.candidates = candidates
         self.max_sources = max_sources
         self.token_budget = token_budget
+        self.keywords = SparseEncoder()
 
-    def search(self, question: str, user: User) -> list[Source]:
-        hits = self.store.client.query_points(
+    def _candidates(self, question: str, user: User) -> list[models.ScoredPoint]:
+        allowed_only = search_filter(user)
+        words = self.keywords.encode_query(question)
+        # Each half is filtered on its own: a forbidden chunk must not even take a place.
+        halves = [
+            models.Prefetch(
+                query=self.embedder.embed_query(question),
+                using=DENSE,
+                filter=allowed_only,
+                limit=self.candidates * 2,
+            ),
+            models.Prefetch(
+                query=models.SparseVector(indices=words.indices, values=words.values),
+                using=SPARSE,
+                filter=allowed_only,
+                limit=self.candidates * 2,
+            ),
+        ]
+        return self.store.client.query_points(
             self.store.collection,
-            query=self.embedder.embed_query(question),
-            using=DENSE,
-            query_filter=search_filter(user),
+            prefetch=halves,
+            query=FUSION,
+            query_filter=allowed_only,
             limit=self.candidates,
             with_payload=True,
         ).points
+
+    def search(self, question: str, user: User) -> list[Source]:
+        hits = self._candidates(question, user)
 
         sources: list[Source] = []
         seen: set[str] = set()

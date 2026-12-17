@@ -61,12 +61,12 @@ export default function Documents() {
         {isPending && <p className="text-muted">Loading documents</p>}
         {data && rows.length === 0 && <p className="text-muted">No document matches. Try another word or department.</p>}
         {rows.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line bg-white">
+          <div className="overflow-hidden rounded-xl border border-line bg-white">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line bg-paper">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Title</th>
-                  <th className="px-4 py-3 font-semibold">Code</th>
+                  <th className="hidden px-4 py-3 font-semibold sm:table-cell">Code</th>
                   <th className="hidden px-4 py-3 font-semibold sm:table-cell">Department</th>
                   <th className="px-4 py-3 font-semibold">Who may read</th>
                   <th className="hidden px-4 py-3 font-semibold md:table-cell">Effective</th>
@@ -79,8 +79,10 @@ export default function Documents() {
                       <Link to={`/documents/${d.doc_id}`} className="font-semibold hover:text-crimson">
                         {d.title}
                       </Link>
+                      {/* On a phone the code sits under the title, so the table fits. */}
+                      <span className="block text-xs text-muted tabular-nums sm:hidden">{d.doc_id}</span>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-muted tabular-nums">{d.doc_id}</td>
+                    <td className="hidden px-4 py-3 whitespace-nowrap text-muted tabular-nums sm:table-cell">{d.doc_id}</td>
                     <td className="hidden px-4 py-3 sm:table-cell">{departmentName(d.department)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <AccessBadge level={d.access_level} />

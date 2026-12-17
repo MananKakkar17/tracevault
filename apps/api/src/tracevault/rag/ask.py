@@ -34,12 +34,17 @@ def main(argv: list[str] | None = None) -> int:
     llm = GroqLLM(settings.groq_api_key.get_secret_value(), settings.answer_model)
     user = DEMO_USERS[args.user]
     try:
-        answer = Assistant(Retriever(store, embedder), llm).ask(args.question, user)
+        helper = GroqLLM(settings.groq_api_key.get_secret_value(), settings.helper_model)
+        assistant = Assistant(Retriever(store, embedder), llm, helper=helper)
+        answer = assistant.ask(args.question, user)
     except LLMError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
     print(f"user: {user.user_id} ({user.role.value}, {user.department})")
+    for step in answer.steps:
+        if step.query:
+            print(f"searched again as: {step.query}")
     print(f"sources sent to the model: {', '.join(answer.sources_seen) or 'none'}")
     print(f"answer: {answer.text}")
     for citation in answer.citations:

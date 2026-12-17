@@ -1,0 +1,137 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "cases": 16,
+  "own_words": 13,
+  "reworded": 16,
+  "either": 16,
+  "results": [
+    {
+      "id": "W01",
+      "q": "can I get my cab money back after a client visit?",
+      "expect": "FIN-001",
+      "reworded": "Cab reimbursement policy client visit",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W02",
+      "q": "my laptop got nicked, who do I tell?",
+      "expect": "SEC-004",
+      "reworded": "report laptop theft to IT security department.",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W03",
+      "q": "can I bring a mate to the office?",
+      "expect": "CO-003",
+      "reworded": "Office guest policy regarding bringing a mate",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W04",
+      "q": "what happens if my boss thinks I'm slacking?",
+      "expect": "HR-008",
+      "reworded": "Employee performance evaluation policy for perceived slacking and disciplinary action.",
+      "first": false,
+      "second": true
+    },
+    {
+      "id": "W05",
+      "q": "can I chill in Goa and still log in for work?",
+      "expect": "HR-003",
+      "reworded": "Remote work policy for employees traveling to Goa and logging in for work",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W06",
+      "q": "how long do we hang on to old emails?",
+      "expect": "SEC-007",
+      "reworded": "Retention period for archived email communications policy?",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W07",
+      "q": "my friend wants a job here, do I get anything?",
+      "expect": "HR-010",
+      "reworded": "Employee referral bonus policy",
+      "first": false,
+      "second": true
+    },
+    {
+      "id": "W08",
+      "q": "someone is being nasty to me at work, what now?",
+      "expect": "HR-011",
+      "reworded": "Employee harassment policy, workplace conduct, reporting procedures, retaliation protection.",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W09",
+      "q": "can I put my own apps on the work machine?",
+      "expect": "SEC-002",
+      "reworded": "Allowed installation of personal applications on company devices?",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W10",
+      "q": "how do I get on the company network from home?",
+      "expect": "SEC-008",
+      "reworded": "Remote access to company network VPN procedures",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W11",
+      "q": "I want to buy a new tool for my team, what's the drill?",
+      "expect": "FIN-003",
+      "reworded": "procurement policy for new tools for team",
+      "first": false,
+      "second": true
+    },
+    {
+      "id": "W12",
+      "q": "can I pay for my personal stuff with the work card?",
+      "expect": "FIN-004",
+      "reworded": "Work card personal expense payment policy search query.",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W13",
+      "q": "new here, what should I sort out in week one?",
+      "expect": "HR-015",
+      "reworded": "Week one onboarding tasks for new employees",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W14",
+      "q": "got a dodgy mail asking for my login, what do I do?",
+      "expect": "SEC-004",
+      "reworded": "Procedure for reporting phishing email requesting login credentials.",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W15",
+      "q": "can I take time off when my kid is born?",
+      "expect": "HR-001",
+      "reworded": "parental leave child birth policy search query",
+      "first": true,
+      "second": true
+    },
+    {
+      "id": "W16",
+      "q": "is it fine to take a gift from a supplier?",
+      "expect": "CO-001",
+      "reworded": "gift policy supplier acceptance compliance guidelines search query",
+      "first": true,
+      "second": true
+    }
+  ]
+}

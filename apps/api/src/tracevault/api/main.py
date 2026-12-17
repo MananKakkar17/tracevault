@@ -43,11 +43,14 @@ def create() -> FastAPI:
     if not store.exists():
         raise SystemExit("The index is empty. Run: python -m tracevault.indexing.cli sync")
     embedder.embed_query("warm up")  # load the model now, not during the first question
-    llm = GroqLLM(settings.groq_api_key.get_secret_value(), settings.answer_model)
+    key = settings.groq_api_key.get_secret_value()
+    llm = GroqLLM(key, settings.answer_model)
+    # Rewording is a nice-to-have, so it gives up quickly instead of making the user wait.
+    helper = GroqLLM(key, settings.helper_model, max_retries=1, max_wait=5)
 
     return create_app(
         users=PostgresUsers(postgres_conninfo(settings)),
-        assistant=Assistant(Retriever(store, embedder), llm),
+        assistant=Assistant(Retriever(store, embedder), llm, helper=helper),
         library=DocumentLibrary(store),
         jwt_secret=settings.jwt_secret.get_secret_value(),
         token_minutes=settings.access_token_minutes,

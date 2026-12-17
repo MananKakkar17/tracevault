@@ -2,6 +2,7 @@ import { Check, Copy, FileText, RotateCcw, SendHorizontal, Square, SquarePen } f
 import { motion } from "motion/react";
 import { type FormEvent, type KeyboardEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 
+import { AnswerSteps } from "../components/AnswerSteps";
 import { AnswerText } from "../components/AnswerText";
 import { Drawer } from "../components/Drawer";
 import { Notice } from "../components/Notice";
@@ -13,9 +14,9 @@ import { type Turn, useChat } from "../store/chat";
 const DocumentView = lazy(() => import("../components/DocumentView").then((m) => ({ default: m.DocumentView })));
 
 const SUGGESTIONS: Record<Role, string[]> = {
-  employee: ["How long must my password be?", "How many days of annual leave do I get?", "What is the salary band for level L3?"],
-  manager: ["What merit increase should a strong performer get?", "How long must my password be?", "What is the salary band for level L3?"],
-  admin: ["What is the salary band for level L3?", "What did the penetration test find?", "How long must my password be?"],
+  employee: ["How long must a password be?", "How much annual leave do I get?", "What is the L3 salary band?"],
+  manager: ["What merit raise do top performers get?", "How long must a password be?", "What is the L3 salary band?"],
+  admin: ["What is the L3 salary band?", "What did the penetration test find?", "How long must a password be?"],
 };
 
 export default function Ask() {
@@ -46,14 +47,16 @@ export default function Ask() {
   };
 
   return (
-    <div className="flex flex-1 flex-col lg:h-dvh lg:flex-none">
+    <div className="flex flex-1 flex-col lg:h-svh lg:flex-none">
       <title>Ask TraceVault</title>
-      <header className="flex items-center justify-between gap-4 border-b border-line bg-white px-5 py-3.5">
-        <h1 className="text-xl font-bold">Ask</h1>
-        <button type="button" onClick={reset} disabled={turns.length === 0} className="btn-quiet disabled:opacity-50">
-          <SquarePen aria-hidden className="size-4" />
-          New chat
-        </button>
+      <header className="border-b border-line bg-white px-5 py-3.5">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+          <h1 className="text-xl font-bold">Ask</h1>
+          <button type="button" onClick={reset} disabled={turns.length === 0} className="btn-quiet disabled:opacity-50">
+            <SquarePen aria-hidden className="size-4" />
+            New chat
+          </button>
+        </div>
       </header>
 
       <div className="flex-1 overflow-y-auto px-5">
@@ -141,7 +144,7 @@ function Exchange({
 
   return (
     <motion.article initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-      <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-crimson px-4 py-3 whitespace-pre-wrap text-white">
+      <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-crimson px-4 py-3 whitespace-pre-wrap wrap-anywhere text-white">
         {turn.question}
       </p>
 
@@ -173,11 +176,11 @@ function Exchange({
               <AnswerText text={turn.answer ?? ""} citations={citations} onOpen={onOpen} />
               <ul className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                 {citations.map((citation) => (
-                  <li key={citation.number}>
-                    <button type="button" onClick={() => onOpen(citation)} className="btn-quiet py-1.5 font-medium">
-                      <FileText aria-hidden className="size-4 text-crimson" />
+                  <li key={citation.number} className="max-w-full">
+                    <button type="button" onClick={() => onOpen(citation)} className="btn-quiet max-w-full py-1.5 font-medium">
+                      <FileText aria-hidden className="size-4 shrink-0 text-crimson" />
                       <span className="font-bold tabular-nums">{citation.number}</span>
-                      {citation.title}
+                      <span className="truncate">{citation.title}</span>
                       <span className="text-muted tabular-nums">{citation.doc_id}</span>
                     </button>
                   </li>
@@ -186,8 +189,10 @@ function Exchange({
             </div>
           ))}
 
+        {turn.status === "done" && turn.steps && turn.steps.length > 0 && <AnswerSteps steps={turn.steps} />}
+
         {turn.status !== "waiting" && (
-          <div className="flex items-center gap-1 text-sm text-muted">
+          <div className="-mx-2 flex items-center gap-1 text-sm text-muted">
             {turn.status === "done" && !turn.abstained && (
               <button type="button" onClick={copy} className="btn px-2 py-1 font-medium hover:bg-white">
                 {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}

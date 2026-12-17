@@ -10,7 +10,7 @@ export function Upcoming({ feature }: { feature: Feature }) {
   const locked = me ? !allowed(me.role, feature) : true;
   const Icon = locked ? Lock : feature.icon;
   return (
-    <div className="mx-auto w-full max-w-lg px-5 py-20">
+    <div className="w-full max-w-lg p-5 lg:p-8">
       <title>{`${feature.label} in TraceVault`}</title>
       <Icon aria-hidden className="size-10 text-crimson" strokeWidth={1.5} />
       <h1 className="mt-4 text-3xl font-bold">{feature.label}</h1>
