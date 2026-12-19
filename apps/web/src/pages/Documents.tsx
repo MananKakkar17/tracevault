@@ -7,8 +7,7 @@ import { DocumentView } from "../components/DocumentView";
 import { Drawer } from "../components/Drawer";
 import { Notice } from "../components/Notice";
 import { api } from "../lib/api";
-
-const departmentName = (d: string) => (d === "hr" ? "HR" : d.charAt(0).toUpperCase() + d.slice(1));
+import { departmentName } from "../lib/format";
 
 export default function Documents() {
   const { docId } = useParams();

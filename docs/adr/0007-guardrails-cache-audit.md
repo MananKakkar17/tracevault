@@ -48,12 +48,13 @@ unchanged. A newly added document is noticed when the entry expires (10 minutes)
 
 ## Audit log
 
-Postgres, append only: sign-ins, questions, outcome, documents read, security flags. Answers
+Postgres, written once and never edited (an administrator can clear history, which leaves a
+note; see [ADR 0008](0008-admin-people-lens-evals.md)): sign-ins, questions, outcome, documents read, security flags. Answers
 are not stored. A failed sign-in records the account name only if it exists, because people
 type passwords into that box. If the log cannot be written, the request fails.
 
 ## Limits
 
 8 questions a minute and 40 model-answered questions a day per person. The daily count comes
-from the audit log, so it survives restarts. Redis was dropped from the plan: one server
+from its own `usage_daily` table, so it survives restarts and clearing the log. Redis was dropped from the plan: one server
 does not need it.

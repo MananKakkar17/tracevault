@@ -32,7 +32,6 @@ export const FEATURES: Feature[] = [
     label: "Role lens",
     icon: VenetianMask,
     minRole: "admin",
-    phase: 6,
     about: "Ask one question and compare what an employee, a manager and an admin would get.",
   },
   {
@@ -40,8 +39,7 @@ export const FEATURES: Feature[] = [
     label: "Evaluations",
     icon: ChartNoAxesColumn,
     minRole: "admin",
-    phase: 6,
-    about: "Search quality and leak test scores over time.",
+    about: "Search quality, answer checks and attack test results.",
   },
   {
     path: "/audit",
@@ -55,8 +53,7 @@ export const FEATURES: Feature[] = [
     label: "Admin",
     icon: Users,
     minRole: "admin",
-    phase: 6,
-    about: "Upload documents, set who may read them and manage people.",
+    about: "Add people, change their role and department, and reset passwords.",
   },
 ];
 

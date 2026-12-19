@@ -1,16 +1,28 @@
 /** Who did what, newest first. Administrators only; the server enforces it. */
 
-import { useQuery } from "@tanstack/react-query";
-import { Ban, Check, CircleHelp, Gauge, LogIn, LogOut, type LucideIcon, RotateCw, Zap } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Ban,
+  Check,
+  CircleHelp,
+  Eraser,
+  Gauge,
+  KeyRound,
+  LogIn,
+  LogOut,
+  type LucideIcon,
+  RotateCw,
+  ShieldCheck,
+  Trash2,
+  UserCog,
+  Zap,
+} from "lucide-react";
 import { useState } from "react";
 
+import { AdminOnly } from "../components/AdminOnly";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Notice } from "../components/Notice";
-import { api, type AuditEntry, type AuditView } from "../lib/api";
-import { allowed, FEATURES } from "../lib/nav";
-import { useMe } from "../lib/session";
-import { Upcoming } from "./Upcoming";
-
-const FEATURE = FEATURES.find((f) => f.path === "/audit")!;
+import { api, ApiError, type AuditEntry, type AuditView } from "../lib/api";
 
 const VIEWS: { view: AuditView; label: string }[] = [
   { view: "all", label: "Everything" },
@@ -18,6 +30,7 @@ const VIEWS: { view: AuditView; label: string }[] = [
   { view: "blocked", label: "Blocked" },
   { view: "flagged", label: "Flagged" },
   { view: "sign_ins", label: "Sign-ins" },
+  { view: "admin", label: "Admin actions" },
 ];
 
 type Happened = { label: string; icon: LucideIcon; tone: string };
@@ -25,10 +38,22 @@ type Happened = { label: string; icon: LucideIcon; tone: string };
 const PLAIN = "bg-paper text-muted";
 const ALARM = "bg-warn-bg text-warn";
 
+const EVENTS: Partial<Record<AuditEntry["event"], Happened>> = {
+  login: { label: "Signed in", icon: LogIn, tone: PLAIN },
+  logout: { label: "Signed out", icon: LogOut, tone: PLAIN },
+  login_failed: { label: "Failed sign-in", icon: Ban, tone: ALARM },
+  password_changed: { label: "Changed password", icon: KeyRound, tone: PLAIN },
+  user_added: { label: "Added a person", icon: UserCog, tone: PLAIN },
+  user_changed: { label: "Changed a person", icon: UserCog, tone: PLAIN },
+  password_reset: { label: "Reset a password", icon: KeyRound, tone: PLAIN },
+  audit_cleared: { label: "Cleared history", icon: Eraser, tone: ALARM },
+  lens: { label: "Compared people", icon: ShieldCheck, tone: PLAIN },
+  evals_run: { label: "Ran the search check", icon: Check, tone: PLAIN },
+};
+
 function happened(entry: AuditEntry): Happened {
-  if (entry.event === "login") return { label: "Signed in", icon: LogIn, tone: PLAIN };
-  if (entry.event === "logout") return { label: "Signed out", icon: LogOut, tone: PLAIN };
-  if (entry.event === "login_failed") return { label: "Failed sign-in", icon: Ban, tone: ALARM };
+  const other = EVENTS[entry.event];
+  if (other) return other;
   return {
     answered: { label: "Answered", icon: Check, tone: PLAIN },
     cached: { label: "Answered from memory", icon: Zap, tone: PLAIN },
@@ -50,17 +75,31 @@ function explain(flag: string): string {
 }
 
 export default function Audit() {
-  const { data: me } = useMe();
-  if (me && !allowed(me.role, FEATURE)) return <Upcoming feature={FEATURE} />;
-  return <Log />;
+  return (
+    <AdminOnly path="/audit">
+      <Log />
+    </AdminOnly>
+  );
 }
 
 function Log() {
+  const client = useQueryClient();
   const [view, setView] = useState<AuditView>("all");
+  const [clearing, setClearing] = useState(false);
+  const [removed, setRemoved] = useState<number | null>(null);
+  const [days, setDays] = useState("90");
   const { data, error, isPending, isFetching, refetch } = useQuery({
     queryKey: ["audit", view],
     queryFn: () => api.audit(view),
     staleTime: 0,
+  });
+  const clear = useMutation({
+    mutationFn: () => api.clearAudit(days === "all" ? null : Number(days)),
+    onSuccess: ({ removed: count }) => {
+      setRemoved(count);
+      setClearing(false);
+      void client.invalidateQueries({ queryKey: ["audit"] });
+    },
   });
 
   return (
@@ -87,7 +126,17 @@ function Log() {
           <RotateCw aria-hidden className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
           Refresh
         </button>
+        <button type="button" onClick={() => setClearing(true)} className="btn-quiet lg:ml-auto">
+          <Trash2 aria-hidden className="size-4" />
+          Clear history
+        </button>
       </div>
+
+      {removed !== null && (
+        <p role="status" className="mt-4 rounded-lg bg-paper px-4 py-3 text-sm font-medium">
+          Removed {removed} {removed === 1 ? "entry" : "entries"}. A note that you did this stays in the log.
+        </p>
+      )}
 
       <div className="mt-5">
         {error && <Notice>{error.message}</Notice>}
@@ -101,6 +150,33 @@ function Log() {
           </ul>
         )}
       </div>
+
+      {clearing && (
+        <ConfirmDialog
+          title="Clear audit history"
+          confirm="Clear history"
+          busy={clear.isPending}
+          onConfirm={() => clear.mutate()}
+          onClose={() => setClearing(false)}
+        >
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold">What to remove</span>
+            <select value={days} onChange={(e) => setDays(e.target.value)} className="field">
+              <option value="90">Entries older than 90 days</option>
+              <option value="30">Entries older than 30 days</option>
+              <option value="7">Entries older than 7 days</option>
+              <option value="all">Everything</option>
+            </select>
+          </label>
+          <p className="text-sm">
+            This cannot be undone. It also removes the record of what people asked and which documents they were given.
+            One entry saying that you cleared the history, and when, always stays.
+          </p>
+          {clear.error && (
+            <Notice>{clear.error instanceof ApiError ? clear.error.message : "Something went wrong. Try again."}</Notice>
+          )}
+        </ConfirmDialog>
+      )}
     </div>
   );
 }
@@ -115,6 +191,7 @@ function Row({ entry }: { entry: AuditEntry }) {
       </div>
       <div className="min-w-0 space-y-1">
         {entry.question && <p className="wrap-anywhere">{entry.question}</p>}
+        {entry.detail && <p className="wrap-anywhere">{entry.detail}</p>}
         {entry.documents.length > 0 && (
           <p className="text-muted tabular-nums wrap-anywhere">Read {entry.documents.join(", ")}</p>
         )}

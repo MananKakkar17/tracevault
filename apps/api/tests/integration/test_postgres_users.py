@@ -51,6 +51,25 @@ def test_accounts_are_stored_updated_and_revoked(users):
     assert updated.token_version == 2, "changing an account ends its sessions"
 
 
+def test_people_can_be_added_listed_and_changed(users):
+    assert users.create(account(user_id="priya", must_change_password=True))
+    assert not users.create(account(user_id="priya")), "a name is only given out once"
+    users.upsert(account())
+    assert [a.user_id for a in users.list()] == ["asha", "priya"]
+    assert users.get("priya").must_change_password
+
+    changed = users.change("priya", role=Role.MANAGER, is_active=False, must_change_password=False)
+    assert (changed.role, changed.is_active, changed.must_change_password) == (
+        Role.MANAGER,
+        False,
+        False,
+    )
+    assert changed.token_version == 1, "any change ends the person's sessions"
+    assert users.change("nobody", is_active=False) is None
+    with pytest.raises(ValueError, match="cannot be changed"):
+        users.change("priya", display_name="Someone Else")
+
+
 @pytest.mark.parametrize("name", ["nobody", "asha' OR '1'='1", "asha; DROP TABLE users; --"])
 def test_hostile_usernames_match_nothing(users, name):
     users.upsert(account())

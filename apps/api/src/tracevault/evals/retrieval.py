@@ -194,6 +194,21 @@ def keyword_search(store: ChunkStore, limit: int = 100) -> SearchFn:
     return search
 
 
+def run_live(retriever: Retriever) -> dict:
+    """Score the running application's search on the golden questions. Free: no model call."""
+    cases, thresholds = load_golden()
+    superseded = {d.meta.doc_id for d in load_corpus(DEFAULT_ROOT) if d.meta.status != "current"}
+    everything = Retriever(
+        retriever.store, retriever.embedder, candidates=200, max_sources=100, token_budget=1_000_000
+    )
+    report = evaluate(cases, app_search(everything), superseded)
+    return {
+        **report.totals(),
+        "thresholds": thresholds,
+        "problems": gate(report, thresholds),
+    }
+
+
 def _show(name: str, report: Report) -> None:
     kinds = dict.fromkeys(r.kind for r in report.results if r.recall_at_5 is not None)
     print(f"\n{name}")

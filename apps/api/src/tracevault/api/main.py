@@ -11,6 +11,7 @@ from psycopg.conninfo import make_conninfo
 from tracevault.api.app import create_app
 from tracevault.core.settings import Settings, get_settings
 from tracevault.db.audit import PostgresAudit
+from tracevault.db.usage import PostgresUsage
 from tracevault.db.users import PostgresUsers
 from tracevault.guard.checks import InputGuard
 from tracevault.guard.classifier import PromptGuard
@@ -18,6 +19,7 @@ from tracevault.indexing.cli import build_embedder, build_store
 from tracevault.llm.client import GroqLLM
 from tracevault.rag.answer import Assistant
 from tracevault.rag.cache import AnswerCache
+from tracevault.rag.lens import Lens
 from tracevault.rag.service import AskService
 from tracevault.retrieval.library import DocumentLibrary
 from tracevault.retrieval.retriever import Retriever
@@ -56,19 +58,30 @@ def create() -> FastAPI:
     retriever = Retriever(store, embedder)
     guard = InputGuard(PromptGuard(key, settings.guard_model))
     conninfo = postgres_conninfo(settings)
+    # Each of these adds what an older database is missing, and changes nothing else.
+    users = PostgresUsers(conninfo)
+    users.ensure_schema()
     audit = PostgresAudit(conninfo)
     audit.ensure_schema()
+    usage = PostgresUsage(conninfo)
+    usage.ensure_schema()
+    assistant = Assistant(retriever, llm, helper=helper, guard=guard)
     asking = AskService(
-        Assistant(retriever, llm, helper=helper, guard=guard),
+        assistant,
         audit,
+        usage=usage,
         cache=AnswerCache(retriever),
         daily_limit=settings.daily_questions_per_user,
     )
 
     return create_app(
-        users=PostgresUsers(conninfo),
+        users=users,
         asking=asking,
         audit=audit,
+        usage=usage,
+        lens=Lens(retriever, assistant),
+        retriever=retriever,
+        daily_limit=settings.daily_questions_per_user,
         library=DocumentLibrary(store),
         jwt_secret=settings.jwt_secret.get_secret_value(),
         token_minutes=settings.access_token_minutes,

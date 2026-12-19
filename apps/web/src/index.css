@@ -19,6 +19,7 @@
   /* Problems and blocked states are amber with an icon, never red: red is the brand. */
   --color-warn: #8a4b06;
   --color-warn-bg: #fdf0d5;
+  --color-context: #9a8184;
   --color-ok: #34d399;
   --color-caution: #fbbf24;
 

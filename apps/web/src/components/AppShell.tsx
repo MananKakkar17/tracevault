@@ -2,9 +2,11 @@ import { Lock, LogOut, Search } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 
+import { departmentName } from "../lib/format";
 import { allowed, FEATURES } from "../lib/nav";
 import { useMe, useSignOut } from "../lib/session";
 import { CommandPalette } from "./CommandPalette";
+import { ChoosePassword } from "../pages/ChoosePassword";
 import { Logo } from "./Logo";
 import { Notice } from "./Notice";
 import { ServerStatus } from "./ServerStatus";
@@ -36,6 +38,8 @@ export function AppShell() {
     );
   }
   if (!me) return <Navigate to="/signin" replace state={{ from: location.pathname }} />;
+
+  if (me.must_change_password) return <ChoosePassword name={me.display_name} />;
 
   return (
     <div className="flex min-h-svh flex-col lg:flex-row">
@@ -85,12 +89,12 @@ export function AppShell() {
 
         <div className="col-start-3 row-start-1 lg:mt-auto lg:space-y-3 lg:border-t lg:border-white/10 lg:pt-4">
           <div className="flex items-center justify-between gap-3 lg:px-3">
-            <div className="hidden sm:block">
+            <Link to="/account" title="Your account and password" className="hidden rounded-lg sm:block">
               <p className="text-sm font-semibold">{me.display_name}</p>
               <p className="text-xs text-paper/75 capitalize">
-                {me.role}, {me.department === "hr" ? "HR" : me.department}
+                {me.role}, {departmentName(me.department)}
               </p>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={() => signOut.mutate()}

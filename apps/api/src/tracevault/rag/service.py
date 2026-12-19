@@ -2,9 +2,9 @@
 
 import time
 from dataclasses import replace
-from datetime import UTC, datetime
 
 from tracevault.db.audit import AuditEntry, AuditLog, Outcome
+from tracevault.db.usage import MemoryUsage, Usage
 from tracevault.llm.client import LLMError
 from tracevault.policy.models import User
 from tracevault.rag.answer import Answer, Assistant, Step
@@ -21,11 +21,13 @@ class AskService:
         assistant: Assistant,
         audit: AuditLog,
         *,
+        usage: Usage | None = None,
         cache: AnswerCache | None = None,
         daily_limit: int = 40,
     ) -> None:
         self.assistant = assistant
         self.audit = audit
+        self.usage = usage or MemoryUsage()
         self.cache = cache
         self.daily_limit = daily_limit
 
@@ -55,14 +57,14 @@ class AskService:
             record("cached", answer)
             return answer
 
-        midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-        if self.audit.model_questions_since(user.user_id, midnight) >= self.daily_limit:
+        if self.usage.used_today(user.user_id) >= self.daily_limit:
             record("limited")
             raise DailyLimit
 
         try:
             answer = self.assistant.ask(question, user)
         except LLMError:
+            self.usage.add(user.user_id)
             record("error", calls=1)
             raise
 
@@ -70,6 +72,8 @@ class AskService:
             outcome: Outcome = "blocked"
         else:
             outcome = "not_found" if answer.abstained else "answered"
+        if answer.model_calls:
+            self.usage.add(user.user_id)
         record(outcome, answer, calls=answer.model_calls)
         if self.cache:
             self.cache.put(question, user, answer)

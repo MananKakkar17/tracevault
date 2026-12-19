@@ -5,6 +5,8 @@ Security choices:
 - The account is loaded from the database on every request; the token only names the user.
 - State-changing requests from another website are refused (Origin check).
 - Error replies never echo passwords or internal details.
+- Someone with a temporary password can do nothing but choose a new one.
+- Administrator routes (api/admin.py) check the role on the server, not in the web app.
 """
 
 import logging
@@ -20,15 +22,19 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
+from tracevault.api import admin
 from tracevault.auth.limiter import RateLimiter
-from tracevault.auth.passwords import verify_password
+from tracevault.auth.passwords import hash_password, password_problem, verify_password
 from tracevault.auth.tokens import create_token, read_token
 from tracevault.db.audit import AuditEntry, AuditLog, View
+from tracevault.db.usage import MemoryUsage, Usage
 from tracevault.db.users import Account, UserStore, UserStoreError
 from tracevault.llm.client import LLMError, QuotaError
 from tracevault.policy.models import Role
+from tracevault.rag.lens import Lens
 from tracevault.rag.service import AskService, DailyLimit
 from tracevault.retrieval.library import DocumentLibrary
+from tracevault.retrieval.retriever import Retriever
 
 log = logging.getLogger("tracevault.api")
 
@@ -50,6 +56,12 @@ class Me(BaseModel):
     display_name: str
     role: str
     department: str
+    must_change_password: bool = False
+
+
+class PasswordBody(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=1, max_length=128)
 
 
 class CitationOut(BaseModel):
@@ -80,6 +92,7 @@ class AuditOut(BaseModel):
     role: str | None
     department: str | None
     question: str | None
+    detail: str | None
     outcome: str | None
     documents: list[str]
     flags: list[str]
@@ -105,6 +118,7 @@ def _me(account: Account) -> Me:
         display_name=account.display_name,
         role=account.role.value,
         department=account.department,
+        must_change_password=account.must_change_password,
     )
 
 
@@ -121,6 +135,10 @@ def create_app(
     users: UserStore,
     asking: AskService,
     audit: AuditLog,
+    usage: Usage | None = None,
+    lens: Lens | None = None,
+    retriever: Retriever | None = None,
+    daily_limit: int = 40,
     library: DocumentLibrary | None = None,
     jwt_secret: str,
     token_minutes: int = 60,
@@ -187,7 +205,20 @@ def create_app(
                 return account
         raise HTTPException(401, "Please sign in.")
 
-    Signed = Annotated[Account, Depends(current_account)]
+    def signed_in(account: Annotated[Account, Depends(current_account)]) -> Account:
+        if account.must_change_password:
+            raise HTTPException(403, "Choose a new password first.")
+        return account
+
+    def current_admin(account: Annotated[Account, Depends(signed_in)]) -> Account:
+        if account.role is not Role.ADMIN:
+            raise HTTPException(403, "Only administrators can do this.")
+        return account
+
+    # Anyone with a valid session, even one that must still choose a password.
+    Session = Annotated[Account, Depends(current_account)]
+    Signed = Annotated[Account, Depends(signed_in)]
+    Admin = Annotated[Account, Depends(current_admin)]
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -224,7 +255,7 @@ def create_app(
         return _me(account)
 
     @app.post("/api/auth/logout", status_code=204)
-    def logout(account: Signed, response: Response) -> None:
+    def logout(account: Session, response: Response) -> None:
         users.revoke_tokens(account.user_id)  # a copied token stops working too
         audit.record(_signed(account, "logout"))
         response.delete_cookie(
@@ -232,8 +263,43 @@ def create_app(
         )
 
     @app.get("/api/auth/me")
-    def me(account: Signed) -> Me:
+    def me(account: Session) -> Me:
         return _me(account)
+
+    @app.post("/api/auth/password")
+    def change_password(body: PasswordBody, account: Session, response: Response) -> Me:
+        # Someone holding a stolen session must not be able to guess the current password.
+        wait = logins.hit(f"password|{account.user_id}")
+        if wait is not None:
+            raise _too_many(wait, "Too many attempts. Wait a few minutes.")
+        if not verify_password(body.current_password, account.password_hash):
+            raise HTTPException(400, "Your current password is wrong.")
+        problem = password_problem(body.new_password, account.user_id)
+        if problem is None and body.new_password == body.current_password:
+            problem = "Choose a password you have not used here."
+        if problem:
+            raise HTTPException(400, problem)
+        changed = users.change(
+            account.user_id,
+            password_hash=hash_password(body.new_password),
+            must_change_password=False,
+        )
+        if changed is None:
+            raise HTTPException(401, "Please sign in.")
+        logins.reset(f"password|{account.user_id}")
+        # Changing a password ends every session, so this one gets a fresh token.
+        token = create_token(jwt_secret, changed.user_id, changed.token_version, token_minutes)
+        response.set_cookie(
+            COOKIE,
+            token,
+            max_age=token_minutes * 60,
+            httponly=True,
+            secure=cookie_secure,
+            samesite="strict",
+            path="/api",
+        )
+        audit.record(_signed(changed, "password_changed"))
+        return _me(changed)
 
     @app.post("/api/ask")
     def ask(body: AskBody, account: Signed) -> AskOut:
@@ -258,13 +324,23 @@ def create_app(
         )
 
     @app.get("/api/audit")
-    def audit_log(account: Signed, view: View = "all") -> list[AuditOut]:
-        if account.role is not Role.ADMIN:
-            raise HTTPException(403, "Only administrators can see the audit log.")
+    def audit_log(account: Admin, view: View = "all") -> list[AuditOut]:
         return [
             AuditOut(**{name: getattr(entry, name) for name in AuditOut.model_fields})
             for entry in audit.recent(view, limit=200)
         ]
+
+    admin.register(
+        app,
+        Admin,
+        users=users,
+        audit=audit,
+        usage=usage or MemoryUsage(),
+        lens=lens,
+        retriever=retriever,
+        limiter=questions,
+        daily_limit=daily_limit,
+    )
 
     if library is not None:
 

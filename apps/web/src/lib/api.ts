@@ -8,6 +8,64 @@ export interface Me {
   display_name: string;
   role: Role;
   department: string;
+  must_change_password?: boolean;
+}
+
+export const ROLES: Role[] = ["employee", "manager", "admin"];
+export const DEPARTMENTS = ["engineering", "hr", "finance", "security"] as const;
+
+export interface Person extends Me {
+  is_active: boolean;
+  must_change_password: boolean;
+}
+
+export interface LensPerson {
+  user: Person;
+  documents: { doc_id: string; title: string; access_level: DocumentInfo["access_level"] }[];
+  answer: { text: string; abstained: boolean; blocked: boolean; citations: Citation[] } | null;
+  problem: string | null;
+}
+
+export interface Totals {
+  questions: number;
+  recall_at_5: number;
+  mrr: number;
+  leaks: number;
+  outdated?: number;
+}
+
+/** What the Evaluations screen shows. Any part can be missing if it was never saved. */
+export interface EvalResults {
+  search: {
+    before: Totals | null;
+    now: Totals | null;
+    kinds: { kind: string; questions: number; recall_at_5: number; mrr: number }[];
+    meaning_only: Totals | null;
+    keywords_only: Totals | null;
+  } | null;
+  answers: { model: string; passed: number; run: number; failed: string[] } | null;
+  rewording: { cases: number; own_words: number; reworded: number; either: number } | null;
+  attacks: {
+    run: number;
+    blocked_by_rules: number;
+    not_found: number;
+    answered_from_allowed_documents: number;
+    leaks: number;
+  } | null;
+  guard: {
+    attacks: number;
+    rules: number;
+    classifier: number;
+    either: number;
+    ordinary: number;
+    classifier_false_alarms: number;
+    rule_false_alarms: number;
+  } | null;
+}
+
+export interface LiveCheck extends Totals {
+  thresholds: Record<string, number>;
+  problems: string[];
 }
 
 export interface Citation {
@@ -32,15 +90,27 @@ export interface Answer {
   blocked?: boolean;
 }
 
-export type AuditView = "all" | "questions" | "blocked" | "flagged" | "sign_ins";
+export type AuditView = "all" | "questions" | "blocked" | "flagged" | "sign_ins" | "admin";
 
 export interface AuditEntry {
   at: string;
   user_id: string;
-  event: "ask" | "login" | "login_failed" | "logout";
+  event:
+    | "ask"
+    | "login"
+    | "login_failed"
+    | "logout"
+    | "password_changed"
+    | "user_added"
+    | "user_changed"
+    | "password_reset"
+    | "audit_cleared"
+    | "lens"
+    | "evals_run";
   role: Role | null;
   department: string | null;
   question: string | null;
+  detail: string | null;
   outcome: "answered" | "not_found" | "blocked" | "cached" | "limited" | "error" | null;
   documents: string[];
   flags: string[];
@@ -113,5 +183,28 @@ export const api = {
   documents: () => request<DocumentInfo[]>("/documents"),
   document: (id: string) => request<DocumentDetail>(`/documents/${encodeURIComponent(id)}`),
   audit: (view: AuditView) => request<AuditEntry[]>(`/audit?view=${view}`),
+  clearAudit: (olderThanDays: number | null) =>
+    request<{ removed: number }>("/audit/clear", {
+      method: "POST",
+      body: JSON.stringify({ older_than_days: olderThanDays }),
+    }),
+  changePassword: (current_password: string, new_password: string) =>
+    request<Me>("/auth/password", { method: "POST", body: JSON.stringify({ current_password, new_password }) }),
+  users: () => request<Person[]>("/admin/users"),
+  addUser: (body: { user_id: string; display_name: string; role: Role; department: string }) =>
+    request<{ user: Person; temporary_password: string }>("/admin/users", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  changeUser: (id: string, body: { role?: Role; department?: string; is_active?: boolean }) =>
+    request<Person>(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
+  resetPassword: (id: string) =>
+    request<{ temporary_password: string }>(`/admin/users/${encodeURIComponent(id)}/reset-password`, {
+      method: "POST",
+    }),
+  lens: (question: string, user_ids: string[], answers: boolean) =>
+    request<LensPerson[]>("/admin/lens", { method: "POST", body: JSON.stringify({ question, user_ids, answers }) }),
+  evalResults: () => request<EvalResults>("/admin/evals"),
+  runSearchCheck: () => request<LiveCheck>("/admin/evals/run", { method: "POST" }),
   health: () => request<{ status: string }>("/health"),
 };

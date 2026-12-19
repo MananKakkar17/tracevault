@@ -12,7 +12,9 @@ const LEVELS = {
 export function AccessBadge({ level }: { level: DocumentInfo["access_level"] }) {
   const { label, icon: Icon, tone } = LEVELS[level];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${tone}`}
+    >
       <Icon aria-hidden className="size-3.5" />
       {label}
     </span>

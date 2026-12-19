@@ -37,6 +37,7 @@ class Source:
     effective_date: str
     text: str
     score: float
+    access_level: str = ""
 
 
 def search_filter(user: User) -> models.Filter:
@@ -144,6 +145,7 @@ class Retriever:
                     effective_date=str(payload["effective_date"]),
                     text=text,
                     score=hit.score,
+                    access_level=payload["access_level"],
                 )
             )
             if len(sources) == self.max_sources:

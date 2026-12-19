@@ -1,7 +1,7 @@
 /** The behaviour that matters: locks, sign-in, cited answers, and no data left behind. */
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -18,14 +18,20 @@ const DEV = { user_id: "dev", display_name: "Dev", role: "admin", department: "s
 
 type Reply = { status?: number; body?: unknown };
 
-/** A pretend server: path -> reply. */
+/** What the page sent, in order. */
+let sent: { method: string; url: string; body: unknown }[] = [];
+
+/** A pretend server: path -> reply. A key can name the method too, like "POST /api/x". */
 function server(replies: Record<string, Reply>) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => {
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
       calls.push(url);
-      const { status = 200, body = {} } = replies[url] ?? { status: 404, body: { detail: "Not found." } };
+      sent.push({ method, url, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      const { status = 200, body = {} } = replies[`${method} ${url}`] ??
+        replies[url] ?? { status: 404, body: { detail: "Not found." } };
       return new Response(status === 204 ? null : JSON.stringify(body), { status });
     }),
   );
@@ -42,7 +48,10 @@ function open(path: string) {
   return router;
 }
 
-beforeEach(() => useChat.getState().reset());
+beforeEach(() => {
+  useChat.getState().reset();
+  sent = [];
+});
 
 describe("menu", () => {
   it("shows every feature and locks the ones an employee may not use", async () => {
@@ -230,5 +239,190 @@ describe("asking", () => {
     expect(container.querySelector("a, img")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(container).toHaveTextContent("[9]");
+  });
+});
+
+const person = (user_id: string, name: string, role: string, department: string, more = {}) => ({
+  user_id,
+  display_name: name,
+  role,
+  department,
+  is_active: true,
+  must_change_password: false,
+  ...more,
+});
+
+describe("passwords", () => {
+  it("lets someone with a temporary password do nothing but choose their own", async () => {
+    server({ "/api/auth/me": { body: { ...ASHA, must_change_password: true } } });
+    open("/documents");
+    expect(await screen.findByRole("heading", { name: "Welcome, Asha" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Documents/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+
+  it("keeps what was typed when the server refuses, and shows its reason", async () => {
+    server({
+      "/api/auth/me": { body: { ...ASHA, must_change_password: true } },
+      "POST /api/auth/password": { status: 400, body: { detail: "That password is too easy to guess." } },
+    });
+    open("/ask");
+    await userEvent.type(await screen.findByLabelText("Current password"), "temporary-one");
+    await userEvent.type(screen.getByLabelText("New password"), "password123456");
+    await userEvent.type(screen.getByLabelText("New password again"), "password123456");
+    await userEvent.click(screen.getByRole("button", { name: "Change password" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("too easy to guess");
+    expect(screen.getByLabelText("Current password")).toHaveValue("temporary-one");
+  });
+
+  it("does not send two new passwords that differ", async () => {
+    server({ "/api/auth/me": { body: { ...ASHA, must_change_password: true } } });
+    open("/ask");
+    await userEvent.type(await screen.findByLabelText("Current password"), "temporary-one");
+    await userEvent.type(screen.getByLabelText("New password"), "first-good-password");
+    await userEvent.type(screen.getByLabelText("New password again"), "second-good-password");
+    await userEvent.click(screen.getByRole("button", { name: "Change password" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("not the same");
+    expect(sent.some((call) => call.url === "/api/auth/password")).toBe(false);
+  });
+});
+
+describe("admin", () => {
+  const PEOPLE = [person("asha", "Asha", "employee", "engineering"), person("dev", "Dev", "admin", "security")];
+
+  it("adds a person and shows the temporary password once", async () => {
+    server({
+      "/api/auth/me": { body: DEV },
+      "/api/admin/users": { body: PEOPLE },
+      "POST /api/admin/users": {
+        status: 201,
+        body: { user: person("priya", "Priya", "employee", "finance", { must_change_password: true }), temporary_password: "Zq-temp-9kLm2xYp" },
+      },
+    });
+    open("/admin");
+    await userEvent.type(await screen.findByLabelText("Username"), "priya");
+    await userEvent.type(screen.getByLabelText("Name"), "Priya");
+    await userEvent.click(screen.getByRole("button", { name: "Add employee" }));
+    expect(await screen.findByText("Zq-temp-9kLm2xYp")).toBeInTheDocument();
+    expect(sent.find((c) => c.method === "POST")?.body).toMatchObject({ user_id: "priya", role: "employee" });
+    await userEvent.click(screen.getByRole("button", { name: "I have noted it" }));
+    expect(screen.queryByText("Zq-temp-9kLm2xYp")).not.toBeInTheDocument();
+  });
+
+  it("says why a person could not be added", async () => {
+    server({
+      "/api/auth/me": { body: DEV },
+      "/api/admin/users": { body: PEOPLE },
+      "POST /api/admin/users": { status: 409, body: { detail: "That username is taken." } },
+    });
+    open("/admin");
+    await userEvent.type(await screen.findByLabelText("Username"), "asha");
+    await userEvent.type(screen.getByLabelText("Name"), "Another Asha");
+    await userEvent.click(screen.getByRole("button", { name: "Add employee" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("username is taken");
+  });
+
+  it("does not let an administrator change or deactivate themselves", async () => {
+    server({ "/api/auth/me": { body: DEV }, "/api/admin/users": { body: PEOPLE } });
+    open("/admin");
+    expect(await screen.findByLabelText("Role of Dev")).toBeDisabled();
+    expect(screen.getByLabelText("Role of Asha")).toBeEnabled();
+    expect(screen.getAllByRole("button", { name: "Deactivate" })).toHaveLength(1);
+  });
+
+  it("keeps the administrator screens from an employee", async () => {
+    const calls = server({ "/api/auth/me": { body: ASHA } });
+    open("/admin");
+    expect(await screen.findByRole("alert")).toHaveTextContent("does not have access");
+    expect(calls).not.toContain("/api/admin/users");
+  });
+});
+
+describe("clearing the audit history", () => {
+  const LOG = {
+    "/api/auth/me": { body: DEV },
+    "/api/audit?view=all": { body: [] },
+  };
+
+  it("asks first, says it cannot be undone, and reports how many were removed", async () => {
+    server({ ...LOG, "POST /api/audit/clear": { body: { removed: 3 } } });
+    open("/audit");
+    await userEvent.click(await screen.findByRole("button", { name: "Clear history" }));
+    const dialog = await screen.findByRole("dialog", { name: "Clear audit history" });
+    expect(dialog).toHaveTextContent("cannot be undone");
+    expect(sent.some((c) => c.method === "POST")).toBe(false);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Clear history" }));
+    expect(await screen.findByText(/Removed 3 entries/)).toBeInTheDocument();
+    expect(sent.find((c) => c.url === "/api/audit/clear")?.body).toEqual({ older_than_days: 90 });
+  });
+
+  it("can remove everything when that is chosen", async () => {
+    server({ ...LOG, "POST /api/audit/clear": { body: { removed: 1 } } });
+    open("/audit");
+    await userEvent.click(await screen.findByRole("button", { name: "Clear history" }));
+    const dialog = await screen.findByRole("dialog", { name: "Clear audit history" });
+    await userEvent.selectOptions(within(dialog).getByLabelText("What to remove"), "Everything");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Clear history" }));
+    expect(await screen.findByText(/Removed 1 entry/)).toBeInTheDocument();
+    expect(sent.find((c) => c.url === "/api/audit/clear")?.body).toEqual({ older_than_days: null });
+  });
+
+  it("cancels without deleting anything", async () => {
+    server(LOG);
+    open("/audit");
+    await userEvent.click(await screen.findByRole("button", { name: "Clear history" }));
+    const dialog = await screen.findByRole("dialog", { name: "Clear audit history" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(sent.some((c) => c.method === "POST")).toBe(false);
+  });
+});
+
+describe("role lens and evaluations", () => {
+  it("shows a document as sealed to the person who would not be given it", async () => {
+    const doc = (doc_id: string, title: string, access_level: string) => ({ doc_id, title, access_level });
+    server({
+      "/api/auth/me": { body: DEV },
+      "/api/admin/users": {
+        body: [person("asha", "Asha", "employee", "engineering"), person("dev", "Dev", "admin", "security")],
+      },
+      "POST /api/admin/lens": {
+        body: [
+          { user: person("asha", "Asha", "employee", "engineering"), documents: [doc("HR-005", "Compensation Overview", "all_staff")], answer: null, problem: null },
+          {
+            user: person("dev", "Dev", "admin", "security"),
+            documents: [doc("HR-005", "Compensation Overview", "all_staff"), doc("HR-007", "Salary Bands 2026", "admin_only")],
+            answer: null,
+            problem: null,
+          },
+        ],
+      },
+    });
+    open("/role-lens");
+    await userEvent.click(await screen.findByRole("button", { name: "Compare" }));
+    const asha = await screen.findByRole("region", { name: "Asha" });
+    expect(within(asha).getByText("Sealed")).toBeInTheDocument();
+    expect(within(asha).queryByText("Salary Bands 2026")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Dev" })).getByText("Salary Bands 2026")).toBeInTheDocument();
+    expect(sent.find((c) => c.url === "/api/admin/lens")?.body).toMatchObject({ answers: false });
+  });
+
+  it("shows the saved results, and says plainly when a result is missing", async () => {
+    const totals = (recall: number, mrr: number) => ({ questions: 58, recall_at_5: recall, mrr, leaks: 0, outdated: 0 });
+    server({
+      "/api/auth/me": { body: DEV },
+      "/api/admin/evals": {
+        body: {
+          search: { before: totals(0.96, 0.87), now: totals(0.98, 0.89), kinds: [{ kind: "table", questions: 10, recall_at_5: 1, mrr: 1 }], meaning_only: null, keywords_only: null },
+          answers: { model: "a-model", passed: 12, run: 12, failed: [] },
+          rewording: null,
+          attacks: null,
+          guard: null,
+        },
+      },
+    });
+    open("/evals");
+    expect(await screen.findByText("12 of 12 passed")).toBeInTheDocument();
+    expect(screen.getAllByText("98%").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/No saved result yet/)).toHaveLength(2);
   });
 });

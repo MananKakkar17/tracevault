@@ -39,10 +39,19 @@ def test_entries_come_back_newest_first_and_can_be_filtered(audit):
     assert audit.recent()[0].documents == ("A-1",)
 
 
-def test_the_daily_count_includes_only_model_questions_since_then(audit):
+def test_clearing_removes_old_rows_or_everything_and_says_how_many(audit):
     now = datetime.now(UTC)
-    audit.record(AuditEntry("asha", "ask", model_calls=1, at=now - timedelta(days=2)))
-    audit.record(AuditEntry("asha", "ask", model_calls=0, at=now))
-    audit.record(AuditEntry("asha", "ask", model_calls=2, at=now))
-    audit.record(AuditEntry("rohan", "ask", model_calls=1, at=now))
-    assert audit.model_questions_since("asha", now - timedelta(hours=1)) == 1
+    audit.record(AuditEntry("asha", "ask", at=now - timedelta(days=40)))
+    audit.record(AuditEntry("asha", "ask", at=now - timedelta(days=2)))
+    audit.record(AuditEntry("asha", "ask", at=now))
+    assert audit.clear(now - timedelta(days=30)) == 1
+    assert len(audit.recent()) == 2
+    assert audit.clear() == 2
+    assert audit.recent() == []
+
+
+def test_admin_events_have_their_own_view(audit):
+    audit.record(AuditEntry("dev", "user_added", detail="priya (employee, finance)"))
+    audit.record(AuditEntry("dev", "login"))
+    assert [e.detail for e in audit.recent("admin")] == ["priya (employee, finance)"]
+    assert [e.event for e in audit.recent("sign_ins")] == ["login"]

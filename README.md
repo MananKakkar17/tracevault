@@ -15,7 +15,8 @@ All data is fictional (a made-up company, Helixora Technologies).
 | 3 | Web app (React) | Done |
 | 4 | Hybrid search, corrective RAG (LangGraph) | Done |
 | 5 | Guardrails, scoped cache, audit log, attack tests | Done |
-| 6-7 | Admin and eval screens, monitoring, deployment | Next |
+| 6 | Admin (people, audit clearing), role lens, evaluations screen | Done |
+| 7 | Monitoring and deployment | Next |
 
 ## How a question is answered
 
@@ -62,6 +63,9 @@ was measured and left out because it did worse ([ADR 0006](docs/adr/0006-hybrid-
   and planted instructions are cut out of documents before the model reads them
   ([ADR 0007](docs/adr/0007-guardrails-cache-audit.md)).
 - **Audit log:** sign-ins, questions, documents read and security flags, for administrators.
+  Clearing history leaves a note of who did it ([ADR 0008](docs/adr/0008-admin-people-lens-evals.md)).
+- **People:** administrators add employees with a one-time temporary password that must be
+  replaced at first sign-in; 12-character minimum, sessions end when an account changes.
 - **Cache:** only identical questions, only among people with the same access.
 - **Limits:** per minute and per day.
 
@@ -73,6 +77,8 @@ protects documents.
 React 19, TypeScript, Vite, React Router, TanStack Query, Zustand, Tailwind CSS and Motion.
 
 - Sign in, ask questions, open each cited source, and browse the documents you may read.
+- Administrators also get Admin (people), Role lens (compare what each role is given),
+  Evaluations (measured results) and a clearable Audit log.
 - Ctrl+K search. Every feature is on the menu; the ones your role cannot use show a lock.
 - The session cookie is HttpOnly, so scripts never hold a token. Signing out clears the
   chat and cached data.
