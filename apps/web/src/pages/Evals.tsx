@@ -59,7 +59,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 const Missing = () => <p className="text-muted">No saved result yet. Run the matching command in the README.</p>;
 
 function Sections({ data }: { data: EvalResults }) {
-  const { search, answers, rewording, attacks, guard } = data;
+  const { search, answers, rewording, attacks, guard, research } = data;
   const now = search?.now;
   const before = search?.before;
   const series = before
@@ -145,6 +145,33 @@ function Sections({ data }: { data: EvalResults }) {
               ]}
               format={percent}
             />
+          )}
+        </Card>
+
+        <Card title="Research mode">
+          {!research ? (
+            <Missing />
+          ) : (
+            <>
+              <BarChart
+                title={`Questions with several parts answered fully (${research.cases} questions)`}
+                series={[
+                  { name: "Normal mode", tone: "before" },
+                  { name: "Research mode", tone: "now" },
+                ]}
+                rows={[
+                  {
+                    label: "All questions",
+                    values: [research.quick_passed / research.cases, research.research_passed / research.cases],
+                  },
+                ]}
+                format={percent}
+              />
+              <p className="text-sm text-muted">
+                On this small library research mode did not beat normal mode, and it costs two AI requests instead
+                of one. It would matter more on a larger library, where one search is less likely to find every part.
+              </p>
+            </>
           )}
         </Card>
 

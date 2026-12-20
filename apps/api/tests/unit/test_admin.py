@@ -382,6 +382,7 @@ def test_saved_results_are_read_and_a_missing_file_is_just_empty(tmp_path):
         "answers": None,
         "rewording": None,
         "attacks": None,
+        "research": None,
         "guard": None,
     }
 
@@ -406,7 +407,11 @@ def test_saved_results_are_read_and_a_missing_file_is_just_empty(tmp_path):
         )
     )
     (tmp_path / "broken.json").write_text("{not json")
+    (tmp_path / "research.json").write_text(
+        json.dumps({"cases": 8, "quick_passed": 7, "research_passed": 7, "results": []})
+    )
     results = read_results(tmp_path)
+    assert results["research"] == {"cases": 8, "quick_passed": 7, "research_passed": 7}
     assert results["search"]["before"]["recall_at_5"] == 0.9
     assert results["search"]["now"]["recall_at_5"] == 0.95
     assert results["search"]["kinds"] == [

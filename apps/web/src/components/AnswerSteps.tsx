@@ -10,6 +10,7 @@ function describe(step: Step) {
     const count = step.documents ?? 0;
     return `Read ${count} ${count === 1 ? "document" : "documents"} you are allowed to see`;
   }
+  if (step.kind === "plan") return `Split your question into ${step.documents ?? 1} searches`;
   if (step.kind === "answer") return step.found ? "Found the answer in them" : "They did not answer the question";
   if (step.kind === "cleaned") {
     const count = step.documents ?? 0;
@@ -32,7 +33,12 @@ export function AnswerSteps({ steps }: { steps: Step[] }) {
           <li key={index}>
             {describe(step)}
             {/* The opening quote hangs outside, so the words line up with the line above. */}
-            {step.query && <span className="block -indent-[0.45em] text-text wrap-anywhere">“{step.query}”</span>}
+            {step.query &&
+              step.query.split("\n").map((line) => (
+                <span key={line} className="block -indent-[0.45em] text-text wrap-anywhere">
+                  “{line}”
+                </span>
+              ))}
           </li>
         ))}
       </ol>

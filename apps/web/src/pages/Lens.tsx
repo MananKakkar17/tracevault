@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Eye, Lock } from "lucide-react";
+import { motion } from "motion/react";
 import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 
 import { AccessBadge } from "../components/AccessBadge";
@@ -11,6 +12,7 @@ import { Drawer } from "../components/Drawer";
 import { Notice } from "../components/Notice";
 import { api, ApiError, type Citation, type LensPerson } from "../lib/api";
 import { departmentName } from "../lib/format";
+import { useMe } from "../lib/session";
 
 const DocumentView = lazy(() => import("../components/DocumentView").then((m) => ({ default: m.DocumentView })));
 
@@ -24,6 +26,7 @@ export default function Lens() {
 
 function Compare() {
   const people = useQuery({ queryKey: ["people"], queryFn: api.users, staleTime: 0 });
+  const { data: me } = useMe();
   const [question, setQuestion] = useState("What is the salary band for level L3?");
   const [chosen, setChosen] = useState<string[]>([]);
   const [answers, setAnswers] = useState(false);
@@ -32,7 +35,9 @@ function Compare() {
   // Start with the first employee, manager and administrator.
   useEffect(() => {
     if (!people.data || chosen.length) return;
-    const first = (role: string) => people.data.find((p) => p.is_active && p.role === role)?.user_id;
+    const live = people.data.filter((p) => p.is_active);
+    const first = (role: string) =>
+      (live.find((p) => p.role === role && !p.is_demo) ?? live.find((p) => p.role === role))?.user_id;
     setChosen(["employee", "manager", "admin"].map(first).filter((id): id is string => Boolean(id)));
   }, [people.data, chosen.length]);
 
@@ -88,12 +93,16 @@ function Compare() {
         <label className="flex items-start gap-3 text-sm">
           <input
             type="checkbox"
-            checked={answers}
+            disabled={me?.is_demo}
+            checked={answers && !me?.is_demo}
             onChange={(e) => setAnswers(e.target.checked)}
             className="mt-1 size-4 accent-crimson"
           />
           <span>
-            Also ask the AI for each person&apos;s answer. This uses {chosen.length} of the free daily AI requests.
+            Also ask the AI for each person&apos;s answer.{" "}
+            {me?.is_demo
+              ? "Switched off in the read-only demo."
+              : `This uses ${chosen.length} of the free daily AI requests.`}
           </span>
         </label>
         <button type="submit" disabled={compare.isPending || chosen.length < 2} className="btn-primary">
@@ -130,10 +139,17 @@ function Columns({ people, onOpen }: { people: LensPerson[]; onOpen: (c: Citatio
 
   return (
     <div className={`grid gap-4 ${columns}`}>
-      {people.map(({ user, documents, answer, problem }) => {
+      {people.map(({ user, documents, answer, problem }, column) => {
         const mine = new Set(documents.map((d) => d.doc_id));
         return (
-          <section key={user.user_id} aria-label={user.display_name} className="min-w-0 rounded-xl border border-line bg-white p-5">
+          <motion.section
+            key={user.user_id}
+            aria-label={user.display_name}
+            className="min-w-0 rounded-xl border border-line bg-white p-5"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: column * 0.1, duration: 0.35, ease: "easeOut" }}
+          >
             <h2 className="text-lg font-semibold">{user.display_name}</h2>
             <p className="text-sm text-muted capitalize">
               {user.role}, {departmentName(user.department)}
@@ -142,27 +158,47 @@ function Columns({ people, onOpen }: { people: LensPerson[]; onOpen: (c: Citatio
               Would be given {documents.length} {documents.length === 1 ? "document" : "documents"}
             </p>
             <ul className="mt-2 space-y-2">
-              {order.map((id) =>
-                mine.has(id) ? (
-                  <li key={id} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+              {order.map((id, row) => {
+                const delay = column * 0.1 + 0.15 + row * 0.05;
+                return mine.has(id) ? (
+                  <motion.li
+                    key={id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay, duration: 0.3, ease: "easeOut" }}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-sm">
                     <span className="min-w-0 wrap-anywhere">
                       <span className="font-semibold">{all.get(id)!.title}</span>{" "}
                       <span className="text-muted tabular-nums">{id}</span>
                     </span>
                     <AccessBadge level={all.get(id)!.level} />
-                  </li>
+                  </motion.li>
                 ) : (
-                  <li key={id} className="flex items-center gap-2 rounded-lg bg-ink px-3 py-2 text-sm text-paper">
-                    <Lock aria-hidden className="size-4 shrink-0 text-ember" />
+                  <motion.li
+                    key={id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay, duration: 0.3, ease: "easeOut" }}
+                    className="flex items-center gap-2 rounded-lg bg-ink px-3 py-2 text-sm text-paper"
+                  >
+                    <motion.span
+                      aria-hidden
+                      initial={{ rotate: -35, scale: 1.3 }}
+                      animate={{ rotate: 0, scale: 1 }}
+                      transition={{ delay: delay + 0.2, type: "spring", stiffness: 500, damping: 14 }}
+                      className="flex"
+                    >
+                      <Lock aria-hidden className="size-4 shrink-0 text-ember" />
+                    </motion.span>
                     <span>
                       Sealed
                       <span className="sr-only">
                         : {id} is not available to {user.display_name}
                       </span>
                     </span>
-                  </li>
-                ),
-              )}
+                  </motion.li>
+                );
+              })}
             </ul>
             {problem && (
               <div className="mt-4">
@@ -178,7 +214,7 @@ function Columns({ people, onOpen }: { people: LensPerson[]; onOpen: (c: Citatio
                 )}
               </div>
             )}
-          </section>
+          </motion.section>
         );
       })}
     </div>

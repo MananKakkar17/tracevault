@@ -3,11 +3,12 @@
 
 import { create } from "zustand";
 
-import { api, ApiError, type Citation, type Step } from "../lib/api";
+import { api, ApiError, type AskMode, type Citation, type Step } from "../lib/api";
 
 export type Turn = {
   id: number;
   question: string;
+  mode: AskMode;
   status: "waiting" | "done" | "failed" | "stopped";
   answer?: string;
   abstained?: boolean;
@@ -20,7 +21,7 @@ export type Turn = {
 type ChatState = {
   turns: Turn[];
   busy: boolean;
-  ask: (question: string) => Promise<void>;
+  ask: (question: string, mode?: AskMode) => Promise<void>;
   stop: () => void;
   reset: () => void;
 };
@@ -36,16 +37,16 @@ export const useChat = create<ChatState>((set, get) => {
     turns: [],
     busy: false,
 
-    ask: async (question) => {
+    ask: async (question, mode = "quick") => {
       const text = question.trim();
       if (text.length < 3 || get().busy) return;
       const id = nextId++;
       const controller = new AbortController();
       running = controller;
       const started = performance.now();
-      set((state) => ({ busy: true, turns: [...state.turns, { id, question: text, status: "waiting" }] }));
+      set((state) => ({ busy: true, turns: [...state.turns, { id, question: text, mode, status: "waiting" }] }));
       try {
-        const reply = await api.ask(text, controller.signal);
+        const reply = await api.ask(text, controller.signal, mode);
         update(id, {
           status: "done",
           answer: reply.answer,

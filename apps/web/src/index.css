@@ -140,3 +140,25 @@
 .doc th {
   @apply bg-paper font-semibold;
 }
+
+/* A question that needs an answer pops in; the page behind fades. Skipped for people who
+   ask their system for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.pop[open] {
+    animation: pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  dialog.pop[open]::backdrop {
+    animation: fade-in 0.22s ease-out;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

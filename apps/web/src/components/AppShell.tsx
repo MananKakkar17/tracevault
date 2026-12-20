@@ -1,5 +1,6 @@
 import { Lock, LogOut, Search } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 
 import { departmentName } from "../lib/format";
@@ -68,17 +69,29 @@ export function AppShell() {
                   <NavLink
                     to={feature.path}
                     className={({ isActive }) =>
-                      `flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium whitespace-nowrap lg:justify-start lg:gap-3 lg:px-3 lg:py-2.5 lg:text-sm ${
-                        isActive ? "bg-crimson text-white" : "text-paper/80 hover:bg-ink-soft"
+                      `relative isolate flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium whitespace-nowrap transition-colors lg:justify-start lg:gap-3 lg:px-3 lg:py-2.5 lg:text-sm ${
+                        isActive ? "text-white" : "text-paper/80 hover:bg-ink-soft"
                       }`
                     }
                   >
-                    <feature.icon aria-hidden className="hidden size-4 min-[30rem]:block lg:size-4.5" />
-                    {feature.label}
-                    {locked ? (
-                      <Lock aria-label="Locked for your role" className="size-3 opacity-70 lg:ml-auto lg:size-3.5" />
-                    ) : (
-                      feature.phase && <span className="ml-auto hidden text-xs opacity-75 lg:inline">Soon</span>
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId="menu-marker"
+                            aria-hidden
+                            className="absolute inset-0 -z-10 rounded-lg bg-crimson"
+                            transition={{ type: "spring", stiffness: 520, damping: 42 }}
+                          />
+                        )}
+                        <feature.icon aria-hidden className="hidden size-4 min-[30rem]:block lg:size-4.5" />
+                        {feature.label}
+                        {locked ? (
+                          <Lock aria-label="Locked for your role" className="size-3 opacity-70 lg:ml-auto lg:size-3.5" />
+                        ) : (
+                          feature.phase && <span className="ml-auto hidden text-xs opacity-75 lg:inline">Soon</span>
+                        )}
+                      </>
                     )}
                   </NavLink>
                 </li>

@@ -2,12 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, KeyRound, UserPlus } from "lucide-react";
+import { motion } from "motion/react";
 import { type FormEvent, useState } from "react";
 
 import { AdminOnly } from "../components/AdminOnly";
 import { Notice } from "../components/Notice";
 import { api, ApiError, DEPARTMENTS, type Person, ROLES, type Role } from "../lib/api";
-import { departmentName } from "../lib/format";
+import { departmentName, duration } from "../lib/format";
 import { useMe } from "../lib/session";
 
 type Secret = { name: string; password: string; why: string };
@@ -39,7 +40,14 @@ function People() {
         under version control, so access to a document changes in its file, not here.
       </p>
 
+      {me?.is_demo && (
+        <p role="note" className="mt-6 max-w-2xl rounded-lg border border-line bg-white px-4 py-3 text-sm">
+          You are using the read-only demo, so you can look at everything here, but adding, changing and resetting
+          are switched off. That keeps the demo working for the next visitor.
+        </p>
+      )}
       <AddPerson
+        locked={Boolean(me?.is_demo)}
         onAdded={(added) => {
           setSecret(added);
           void refresh();
@@ -57,6 +65,7 @@ function People() {
               key={person.user_id}
               person={person}
               you={person.user_id === me?.user_id}
+              locked={Boolean(me?.is_demo) || Boolean(person.is_demo)}
               onChanged={refresh}
               onReset={(password) =>
                 setSecret({ name: person.display_name, password, why: "Their old password no longer works." })
@@ -65,11 +74,49 @@ function People() {
           ))}
         </ul>
       )}
+
+      <System />
     </div>
   );
 }
 
-function AddPerson({ onAdded }: { onAdded: (secret: Secret) => void }) {
+function System() {
+  const system = useQuery({ queryKey: ["system"], queryFn: api.system, staleTime: 0 });
+  const s = system.data;
+  const facts: [string, string][] = s
+    ? [
+        ["Running for", duration(s.uptime_seconds)],
+        ["Requests", s.requests.toLocaleString()],
+        ["Server errors", s.server_errors.toLocaleString()],
+        ["Questions", s.questions.toLocaleString()],
+        ["Nine in ten questions answered within", s.question_p95_seconds ? `${s.question_p95_seconds} s` : "no data yet"],
+        ["Memory in use", s.memory_mb ? `${s.memory_mb} MB` : "not reported here"],
+      ]
+    : [];
+  return (
+    <section aria-labelledby="system-heading" className="mt-10">
+      <h2 id="system-heading" className="mb-1 text-lg font-semibold">
+        System
+      </h2>
+      <p className="mb-3 max-w-2xl text-sm text-muted">
+        Counted since the server last started. Server errors should stay at zero.
+      </p>
+      {system.error && <Notice>{system.error.message}</Notice>}
+      {s && (
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {facts.map(([name, value]) => (
+            <div key={name} className="rounded-xl border border-line bg-white px-4 py-3">
+              <dt className="text-sm text-muted">{name}</dt>
+              <dd className="mt-0.5 text-xl font-bold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function AddPerson({ onAdded, locked }: { onAdded: (secret: Secret) => void; locked: boolean }) {
   const [form, setForm] = useState({ user_id: "", display_name: "", role: "employee" as Role, department: "engineering" });
   const add = useMutation({
     mutationFn: () => api.addUser(form),
@@ -143,7 +190,7 @@ function AddPerson({ onAdded }: { onAdded: (secret: Secret) => void }) {
           </select>
         </label>
       </div>
-      <button type="submit" disabled={add.isPending} className="btn-primary mt-5">
+      <button type="submit" disabled={add.isPending || locked} className="btn-primary mt-5">
         {add.isPending ? "Adding" : "Add employee"}
       </button>
     </form>
@@ -158,7 +205,13 @@ function Password({ secret, onClose }: { secret: Secret; onClose: () => void }) 
     setTimeout(() => setCopied(false), 1500);
   };
   return (
-    <div role="status" className="mt-4 rounded-xl border-2 border-ember bg-white p-5">
+    <motion.div
+      role="status"
+      initial={{ opacity: 0, y: -10, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 380, damping: 28 }}
+      className="mt-4 rounded-xl border-2 border-ember bg-white p-5"
+    >
       <p className="font-semibold">Temporary password for {secret.name}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <code className="rounded-lg bg-paper px-3 py-2 text-base font-semibold wrap-anywhere">{secret.password}</code>
@@ -171,18 +224,20 @@ function Password({ secret, onClose }: { secret: Secret; onClose: () => void }) 
       <button type="button" onClick={onClose} className="btn mt-3 px-0 font-semibold underline underline-offset-4">
         I have noted it
       </button>
-    </div>
+    </motion.div>
   );
 }
 
 function Row({
   person,
   you,
+  locked,
   onChanged,
   onReset,
 }: {
   person: Person;
   you: boolean;
+  locked: boolean;
   onChanged: () => void;
   onReset: (password: string) => void;
 }) {
@@ -213,12 +268,12 @@ function Row({
           {person.display_name} <span className="font-medium text-muted">{person.user_id}</span>
           {you && <span className="ml-2 rounded-full bg-paper px-2 py-0.5 text-xs font-semibold">You</span>}
         </p>
-        <p className="text-muted">{status}</p>
+        <p className="text-muted">{person.is_demo ? "Demo account, set by the server" : status}</p>
       </div>
       <select
         aria-label={`Role of ${person.display_name}`}
         value={person.role}
-        disabled={you || change.isPending}
+        disabled={you || locked || change.isPending}
         onChange={(e) => change.mutate({ role: e.target.value as Role })}
         className="field"
       >
@@ -231,7 +286,7 @@ function Row({
       <select
         aria-label={`Department of ${person.display_name}`}
         value={person.department}
-        disabled={you || change.isPending}
+        disabled={you || locked || change.isPending}
         onChange={(e) => change.mutate({ department: e.target.value })}
         className="field"
       >
@@ -247,7 +302,7 @@ function Row({
         <div className="flex flex-wrap gap-2 lg:justify-end">
           <button
             type="button"
-            disabled={change.isPending}
+            disabled={change.isPending || locked}
             onClick={() => change.mutate({ is_active: !person.is_active })}
             className="btn-quiet"
           >
@@ -264,7 +319,7 @@ function Row({
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => setConfirming(true)} className="btn-quiet">
+            <button type="button" disabled={locked} onClick={() => setConfirming(true)} className="btn-quiet disabled:opacity-50">
               Reset password
             </button>
           )}

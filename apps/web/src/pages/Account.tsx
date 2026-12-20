@@ -14,7 +14,14 @@ export default function Account() {
         </p>
       )}
       <h2 className="mt-8 mb-4 text-lg font-semibold">Change password</h2>
-      <PasswordForm />
+      {me?.is_demo ? (
+        <p className="max-w-md rounded-lg border border-line bg-white px-4 py-3 text-sm">
+          Demo accounts share one password, so it cannot be changed. If it could, the next visitor would be locked
+          out.
+        </p>
+      ) : (
+        <PasswordForm />
+      )}
     </div>
   );
 }

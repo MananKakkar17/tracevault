@@ -1,0 +1,16 @@
+# Settings that are not secret. The two addresses point at the databases that
+# docker-compose runs on this laptop, which pods on Docker Desktop reach through
+# host.docker.internal. For other databases, change them (or use DATABASE_URL in the Secret).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tracevault-config
+data:
+  POSTGRES_HOST: host.docker.internal
+  QDRANT_URL: http://host.docker.internal:6333
+  LOG_JSON: "true"
+  API_DOCS: "false"
+  # "false" only because a local port-forward is plain http. Behind real https, set "true".
+  COOKIE_SECURE: "false"
+  # 0 = no proxy in front. With an ingress controller in front, set 1.
+  PROXY_HOPS: "0"

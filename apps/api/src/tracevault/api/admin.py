@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi import Path as PathParam
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
+from tracevault.api.ops import Metrics
 from tracevault.auth.limiter import RateLimiter
 from tracevault.auth.passwords import hash_password, new_temporary_password
 from tracevault.db.audit import AuditEntry, AuditLog, Event
@@ -36,6 +37,7 @@ class UserOut(BaseModel):
     department: str
     is_active: bool
     must_change_password: bool
+    is_demo: bool = False
 
 
 class AddUserBody(BaseModel):
@@ -126,12 +128,14 @@ def user_out(account: Account) -> UserOut:
         department=account.department,
         is_active=account.is_active,
         must_change_password=account.must_change_password,
+        is_demo=account.is_demo,
     )
 
 
 def register(
     app: FastAPI,
     Admin,  # the dependency that lets only administrators through
+    Writer,  # the same, but not the read-only demo administrator
     *,
     users: UserStore,
     audit: AuditLog,
@@ -140,6 +144,7 @@ def register(
     retriever: Retriever | None,
     limiter: RateLimiter,
     daily_limit: int,
+    metrics: Metrics,
 ) -> None:
     def note(admin: Account, event: Event, detail: str, **more) -> None:
         audit.record(
@@ -148,13 +153,18 @@ def register(
             )
         )
 
+    # ---------------------------------------------------------------- health
+    @app.get("/api/admin/system")
+    def system(admin: Admin) -> dict:
+        return metrics.summary()
+
     # ---------------------------------------------------------------- people
     @app.get("/api/admin/users")
     def list_users(admin: Admin) -> list[UserOut]:
         return [user_out(account) for account in users.list()]
 
     @app.post("/api/admin/users", status_code=201)
-    def add_user(body: AddUserBody, admin: Admin) -> Created:
+    def add_user(body: AddUserBody, admin: Writer) -> Created:
         temporary = new_temporary_password()
         account = Account(
             body.user_id,
@@ -170,7 +180,7 @@ def register(
         return Created(user=user_out(account), temporary_password=temporary)
 
     @app.patch("/api/admin/users/{user_id}")
-    def change_user(user_id: UserId, body: ChangeUserBody, admin: Admin) -> UserOut:
+    def change_user(user_id: UserId, body: ChangeUserBody, admin: Writer) -> UserOut:
         fields = body.model_dump(exclude_none=True)
         if not fields:
             raise HTTPException(400, "Nothing to change.")
@@ -178,6 +188,8 @@ def register(
             # A change ends the person's sessions, and it must not lock out the one asking.
             raise HTTPException(400, "Ask another administrator to change your own account.")
         before = users.get(user_id)
+        if before is not None and before.is_demo:
+            raise HTTPException(400, "Demo accounts are set by the server's settings.")
         changed = users.change(user_id, **fields) if before else None
         if before is None or changed is None:
             raise HTTPException(404, "No such person.")
@@ -194,9 +206,12 @@ def register(
         return user_out(changed)
 
     @app.post("/api/admin/users/{user_id}/reset-password")
-    def reset_password(user_id: UserId, admin: Admin) -> Reset:
+    def reset_password(user_id: UserId, admin: Writer) -> Reset:
         if user_id == admin.user_id:
             raise HTTPException(400, "Use Change password for your own account.")
+        target = users.get(user_id)
+        if target is not None and target.is_demo:
+            raise HTTPException(400, "Demo accounts are set by the server's settings.")
         temporary = new_temporary_password()
         changed = users.change(
             user_id, password_hash=hash_password(temporary), must_change_password=True
@@ -208,7 +223,7 @@ def register(
 
     # ---------------------------------------------------------------- audit history
     @app.post("/api/audit/clear")
-    def clear_audit(body: ClearBody, admin: Admin) -> Cleared:
+    def clear_audit(body: ClearBody, admin: Writer) -> Cleared:
         cutoff = None
         if body.older_than_days:
             cutoff = datetime.now(UTC) - timedelta(days=body.older_than_days)
@@ -221,6 +236,10 @@ def register(
     # ---------------------------------------------------------------- role lens
     @app.post("/api/admin/lens")
     def compare(body: LensBody, admin: Admin) -> list[LensPerson]:
+        if body.answers and admin.is_demo:
+            raise HTTPException(
+                403, "The demo administrator can compare documents, but not ask the AI."
+            )
         if lens is None:
             raise HTTPException(404, "Not available.")
         wait = limiter.hit(f"lens|{admin.user_id}")

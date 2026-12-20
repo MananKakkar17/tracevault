@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tracevault
+spec:
+  type: ClusterIP # reachable inside the cluster; use port-forward or an ingress from outside
+  selector:
+    app.kubernetes.io/name: tracevault
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

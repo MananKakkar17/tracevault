@@ -1,0 +1,23 @@
+# Only lets traffic reach the app on its web port, and only lets it call out to DNS, the
+# databases and the AI service. Needs a network plugin that enforces policies (Docker Desktop's
+# default does not, so this is for a real cluster).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tracevault
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tracevault
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - port: 8000
+  egress:
+    - ports: # DNS
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - ports: # Postgres, Qdrant, and https for Groq and Qdrant Cloud
+        - {port: 5432}
+        - {port: 6333}
+        - {port: 443}

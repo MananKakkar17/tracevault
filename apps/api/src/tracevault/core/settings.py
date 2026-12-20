@@ -24,13 +24,16 @@ def find_env_file(start: Path | None = None) -> Path | None:
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file_encoding="utf-8", extra="ignore")
 
-    qdrant_url: str = "http://127.0.0.1:6333"
+    qdrant_url: str = (
+        "http://127.0.0.1:6333"  # Qdrant Cloud: https://<cluster>.cloud.qdrant.io:6333
+    )
     qdrant_api_key: SecretStr
 
     # The embedding model runs on this machine (free). The name is pinned: vectors from two
     # different models (or versions) cannot be compared, so it must never change silently.
     # Each model gets its own Qdrant collection.
     local_embedding_model: str = "BAAI/bge-small-en-v1.5"
+    model_cache_dir: str | None = None  # where the model files are kept; default: next to the code
     local_embedding_dimensions: int = 384
     collection_prefix: str = "tracevault"
 
@@ -49,6 +52,8 @@ class Settings(BaseSettings):
     postgres_user: str = "tracevault"
     postgres_password: SecretStr | None = None
     postgres_db: str = "tracevault"
+    # A hosted database (Neon) gives one address instead of the five settings above.
+    database_url: SecretStr | None = None
 
     # Login. The secret signs session tokens: anyone who has it can pose as any user.
     jwt_secret: SecretStr | None = None
@@ -56,6 +61,21 @@ class Settings(BaseSettings):
     cookie_secure: bool = True  # turn off only for plain-http local development
     allowed_origins: str = "http://localhost:5173"  # comma separated; the web app's address
     api_docs: bool = False  # the interactive /docs page
+
+    # Running in public.
+    web_dir: str | None = None  # the built web app, served by this same server
+    log_json: bool = False  # one JSON object per log line, for hosting dashboards
+    metrics_token: SecretStr | None = None  # lets a monitoring service read /api/metrics
+    # How many proxies sit in front of the server and add to X-Forwarded-For (0 = none). Only
+    # then is the visitor's address read from it, so a made-up header cannot dodge the limits.
+    proxy_hops: int = 0
+    # Demo accounts for visitors (db/demo.py). Setting a password turns them on, and the sign-in
+    # page then shows it: it is published on purpose, so these accounts are read-only.
+    demo_password: SecretStr | None = None
+    demo_daily_questions: int = 10  # per demo account, so recruiters cannot drain the AI quota
+    # The first administrator of a new deployment (see db/bootstrap.py). Delete after use.
+    bootstrap_admin_user: str | None = None
+    bootstrap_admin_password: SecretStr | None = None
 
 
 @lru_cache

@@ -28,7 +28,7 @@ export function ConfirmDialog({
       ref={ref}
       aria-label={title}
       onClose={() => !ref.current?.open && onClose()}
-      className="w-[min(30rem,92vw)] rounded-xl border border-line bg-white p-0 text-text shadow-overlay"
+      className="pop w-[min(30rem,92vw)] rounded-xl border border-line bg-white p-0 text-text shadow-overlay"
     >
       <form
         method="dialog"

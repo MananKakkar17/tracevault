@@ -287,6 +287,8 @@ describe("passwords", () => {
   });
 });
 
+const QUIET = { uptime_seconds: 5, requests: 1, server_errors: 0, questions: 0, question_p95_seconds: null, memory_mb: null };
+
 describe("admin", () => {
   const PEOPLE = [person("asha", "Asha", "employee", "engineering"), person("dev", "Dev", "admin", "security")];
 
@@ -294,6 +296,7 @@ describe("admin", () => {
     server({
       "/api/auth/me": { body: DEV },
       "/api/admin/users": { body: PEOPLE },
+      "/api/admin/system": { body: QUIET },
       "POST /api/admin/users": {
         status: 201,
         body: { user: person("priya", "Priya", "employee", "finance", { must_change_password: true }), temporary_password: "Zq-temp-9kLm2xYp" },
@@ -313,6 +316,7 @@ describe("admin", () => {
     server({
       "/api/auth/me": { body: DEV },
       "/api/admin/users": { body: PEOPLE },
+      "/api/admin/system": { body: QUIET },
       "POST /api/admin/users": { status: 409, body: { detail: "That username is taken." } },
     });
     open("/admin");
@@ -423,6 +427,150 @@ describe("role lens and evaluations", () => {
     open("/evals");
     expect(await screen.findByText("12 of 12 passed")).toBeInTheDocument();
     expect(screen.getAllByText("98%").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/No saved result yet/)).toHaveLength(2);
+    expect(screen.getAllByText(/No saved result yet/)).toHaveLength(3);
+  });
+});
+
+describe("going public", () => {
+  it("has no demo shortcuts on the sign-in page, and says access is by invitation", async () => {
+    server({ "/api/auth/me": { status: 401 } });
+    open("/signin");
+    expect(await screen.findByText(/Access is by invitation/)).toBeInTheDocument();
+    expect(screen.queryByText(/Pick a demo person/)).not.toBeInTheDocument();
+    for (const name of ["Asha", "Neha", "Dev"]) {
+      expect(screen.queryByRole("button", { name: new RegExp(`^${name}`) })).not.toBeInTheDocument();
+    }
+    expect(screen.getByLabelText("Username")).toHaveValue("");
+  });
+
+  it("shows an administrator how the server is doing", async () => {
+    server({
+      "/api/auth/me": { body: DEV },
+      "/api/admin/users": { body: [person("dev", "Dev", "admin", "security")] },
+      "/api/admin/system": {
+        body: {
+          uptime_seconds: 4000,
+          requests: 1234,
+          server_errors: 0,
+          questions: 7,
+          question_p95_seconds: 2.5,
+          memory_mb: 310.4,
+        },
+      },
+    });
+    open("/admin");
+    expect(await screen.findByText("1 h 6 min")).toBeInTheDocument();
+    expect(screen.getByText("1,234")).toBeInTheDocument();
+    expect(screen.getByText("2.5 s")).toBeInTheDocument();
+    expect(screen.getByText("310.4 MB")).toBeInTheDocument();
+  });
+
+  it("says when a figure is not available yet", async () => {
+    server({
+      "/api/auth/me": { body: DEV },
+      "/api/admin/users": { body: [] },
+      "/api/admin/system": {
+        body: { uptime_seconds: 5, requests: 1, server_errors: 0, questions: 0, question_p95_seconds: null, memory_mb: null },
+      },
+    });
+    open("/admin");
+    expect(await screen.findByText("no data yet")).toBeInTheDocument();
+    expect(screen.getByText("not reported here")).toBeInTheDocument();
+  });
+});
+
+describe("demo accounts", () => {
+  const DEMO = {
+    enabled: true,
+    password: "published demo phrase",
+    daily_questions: 10,
+    people: [
+      { username: "demo_employee", name: "Demo Employee", job: "Engineer", sees: "Company-wide documents" },
+      { username: "demo_admin", name: "Demo Admin", job: "Administrator (read-only)", sees: "Everything, read-only" },
+    ],
+  };
+  const DEMO_ADMIN = { ...DEV, user_id: "demo_admin", display_name: "Demo Admin", is_demo: true };
+
+  it("shows the people to try, fills the form when one is chosen, and says why there is no reset", async () => {
+    server({ "/api/auth/me": { status: 401 }, "/api/demo": { body: DEMO } });
+    open("/signin");
+    await userEvent.click(await screen.findByRole("button", { name: /^Demo Employee/ }));
+    expect(screen.getByLabelText("Username")).toHaveValue("demo_employee");
+    expect(screen.getByLabelText("Password")).toHaveValue("published demo phrase");
+    expect(screen.getByText(/Why demo accounts cannot change their password/)).toBeInTheDocument();
+    expect(screen.getByText(/10 questions a day/)).toBeInTheDocument();
+  });
+
+  it("shows nothing when the demo is off", async () => {
+    server({ "/api/auth/me": { status: 401 }, "/api/demo": { body: { enabled: false } } });
+    open("/signin");
+    expect(await screen.findByText(/Access is by invitation/)).toBeInTheDocument();
+    expect(screen.queryByText(/published demo phrase/)).not.toBeInTheDocument();
+  });
+
+  it("makes the demo administrator's screens look-only", async () => {
+    server({
+      "/api/auth/me": { body: DEMO_ADMIN },
+      "/api/admin/users": { body: [person("demo_admin", "Demo Admin", "admin", "security", { is_demo: true }), person("boss", "Boss", "admin", "security")] },
+      "/api/admin/system": { body: QUIET },
+    });
+    open("/admin");
+    expect(await screen.findByText(/read-only demo/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add employee" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Deactivate" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reset password" })).toBeDisabled();
+  });
+
+  it("explains on the account page why the demo password cannot be changed", async () => {
+    server({ "/api/auth/me": { body: { ...ASHA, is_demo: true } } });
+    open("/account");
+    expect(await screen.findByText(/cannot be changed/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("New password")).not.toBeInTheDocument();
+  });
+
+  it("switches off clearing the audit log in the demo", async () => {
+    server({ "/api/auth/me": { body: DEMO_ADMIN }, "/api/audit?view=all": { body: [] } });
+    open("/audit");
+    expect(await screen.findByRole("button", { name: "Clear history" })).toBeDisabled();
+  });
+});
+
+describe("research mode", () => {
+  const REPLY = {
+    answer: "14 characters [1]. 24 days [2].",
+    abstained: false,
+    citations: [
+      { number: 1, doc_id: "SEC-003", title: "Password Standard" },
+      { number: 2, doc_id: "HR-001", title: "Leave Policy" },
+    ],
+    steps: [
+      { kind: "plan", documents: 3, query: "password policy\nannual leave" },
+      { kind: "search", documents: 2 },
+      { kind: "answer", found: true },
+    ],
+  };
+
+  it("sends research only when the switch is on, and says what the plan was", async () => {
+    server({ "/api/auth/me": { body: ASHA }, "POST /api/ask": { body: REPLY } });
+    open("/ask");
+    const box = await screen.findByLabelText("Your question");
+    await userEvent.type(box, "Password length?{Enter}");
+    await waitFor(() => expect(sent.find((c) => c.url === "/api/ask")?.body).toMatchObject({ mode: "quick" }));
+
+    await userEvent.click(screen.getByLabelText(/Research mode/));
+    await userEvent.type(box, "Password length and leave?{Enter}");
+    await waitFor(() => expect(sent.filter((c) => c.url === "/api/ask")[1]?.body).toMatchObject({ mode: "research" }));
+
+    const summaries = await screen.findAllByText("How this was answered");
+    await userEvent.click(summaries[summaries.length - 1]);
+    expect(screen.getAllByText("Split your question into 3 searches").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("“password policy”").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("“annual leave”").length).toBeGreaterThan(0);
+  });
+
+  it("explains in plain words what research mode costs", async () => {
+    server({ "/api/auth/me": { body: ASHA } });
+    open("/ask");
+    expect(await screen.findByText(/counts as two questions/)).toBeInTheDocument();
   });
 });

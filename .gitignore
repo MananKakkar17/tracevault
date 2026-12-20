@@ -33,3 +33,22 @@ playwright-report/
 # Local tooling and workflow files, kept on this machine only
 .claude/
 .github/
+
+# Study material and notes, only for me (not part of the project)
+study/
+notes/
+NOTES.md
+*.docx
+*.pdf
+
+# Keys and certificates must never be committed, whatever they are called
+*.pem
+*.key
+*.p12
+kubeconfig
+.env.local
+.env.*.local
+
+# Scratch files from running things by hand
+scratch/
+*.tmp

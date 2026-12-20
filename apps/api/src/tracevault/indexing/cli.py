@@ -30,7 +30,11 @@ from tracevault.ingestion.frontmatter import InvalidDocumentError
 def build_embedder(provider: str, settings: Settings) -> EmbeddingProvider:
     if provider == "fake":
         return FakeEmbedder()
-    return LocalEmbedder(settings.local_embedding_model, settings.local_embedding_dimensions)
+    return LocalEmbedder(
+        settings.local_embedding_model,
+        settings.local_embedding_dimensions,
+        cache_dir=settings.model_cache_dir,
+    )
 
 
 def build_store(settings: Settings, embedder: EmbeddingProvider) -> ChunkStore:

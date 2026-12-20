@@ -1,6 +1,8 @@
 /** The only place that talks to the server. The session lives in an HttpOnly cookie,
  *  so there is no token in JavaScript for an attacker to steal. */
 
+export type AskMode = "quick" | "research";
+
 export type Role = "employee" | "manager" | "admin";
 
 export interface Me {
@@ -9,7 +11,17 @@ export interface Me {
   role: Role;
   department: string;
   must_change_password?: boolean;
+  is_demo?: boolean;
 }
+
+export type DemoInfo =
+  | { enabled: false }
+  | {
+      enabled: true;
+      password: string;
+      daily_questions: number;
+      people: { username: string; name: string; job: string; sees: string }[];
+    };
 
 export const ROLES: Role[] = ["employee", "manager", "admin"];
 export const DEPARTMENTS = ["engineering", "hr", "finance", "security"] as const;
@@ -52,6 +64,7 @@ export interface EvalResults {
     answered_from_allowed_documents: number;
     leaks: number;
   } | null;
+  research: { cases: number; quick_passed: number; research_passed: number } | null;
   guard: {
     attacks: number;
     rules: number;
@@ -61,6 +74,15 @@ export interface EvalResults {
     classifier_false_alarms: number;
     rule_false_alarms: number;
   } | null;
+}
+
+export interface SystemSummary {
+  uptime_seconds: number;
+  requests: number;
+  server_errors: number;
+  questions: number;
+  question_p95_seconds: number | null;
+  memory_mb: number | null;
 }
 
 export interface LiveCheck extends Totals {
@@ -76,7 +98,7 @@ export interface Citation {
 
 /** One thing the server did while answering. */
 export interface Step {
-  kind: "search" | "answer" | "reword" | "cleaned" | "blocked" | "cache";
+  kind: "search" | "answer" | "reword" | "cleaned" | "blocked" | "cache" | "plan";
   documents?: number | null;
   found?: boolean | null;
   query?: string | null;
@@ -178,8 +200,8 @@ export const api = {
   login: (username: string, password: string) =>
     request<Me>("/auth/login", { method: "POST", body: JSON.stringify({ username, password }) }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
-  ask: (question: string, signal?: AbortSignal) =>
-    request<Answer>("/ask", { method: "POST", body: JSON.stringify({ question }), signal }),
+  ask: (question: string, signal?: AbortSignal, mode: AskMode = "quick") =>
+    request<Answer>("/ask", { method: "POST", body: JSON.stringify({ question, mode }), signal }),
   documents: () => request<DocumentInfo[]>("/documents"),
   document: (id: string) => request<DocumentDetail>(`/documents/${encodeURIComponent(id)}`),
   audit: (view: AuditView) => request<AuditEntry[]>(`/audit?view=${view}`),
@@ -204,7 +226,9 @@ export const api = {
     }),
   lens: (question: string, user_ids: string[], answers: boolean) =>
     request<LensPerson[]>("/admin/lens", { method: "POST", body: JSON.stringify({ question, user_ids, answers }) }),
+  system: () => request<SystemSummary>("/admin/system"),
   evalResults: () => request<EvalResults>("/admin/evals"),
   runSearchCheck: () => request<LiveCheck>("/admin/evals/run", { method: "POST" }),
+  demo: () => request<DemoInfo>("/demo"),
   health: () => request<{ status: string }>("/health"),
 };

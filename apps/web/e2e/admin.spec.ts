@@ -59,6 +59,8 @@ test("an administrator adds someone, who must choose a password before anything 
   await page.getByRole("link", { name: /^Admin/ }).click();
   await expect(page.getByRole("heading", { name: "Admin", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "System" })).toBeVisible();
+  await expect(page.getByText("Running for")).toBeVisible();
 
   // The test person may be left over from an earlier run: then reset them instead.
   await page.getByLabel("Username", { exact: true }).fill(TESTER);
@@ -192,4 +194,89 @@ test("an employee cannot reach the administrator screens", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("alert")).toContainText("does not have access");
   }
+});
+
+test("the sign-in page offers only the demo accounts, and the server sends security headers", async ({ page }) => {
+  await page.goto("/signin");
+  await expect(page.getByRole("button", { name: /^Demo Employee/ })).toBeVisible();
+  // The personal accounts used while building are not on offer to visitors.
+  for (const name of ["Asha", "Neha", "Dev"]) {
+    await expect(page.getByRole("button", { name: new RegExp(`^${name}`) })).toHaveCount(0);
+  }
+  await page.waitForTimeout(900); // the list fades in
+  await shot(page, "30-signin");
+  const reply = await page.request.get("/api/health");
+  const headers = reply.headers();
+  expect(headers["content-security-policy"]).toContain("script-src 'self'");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-request-id"]).toHaveLength(16);
+  expect((await page.request.get("/api/metrics")).status()).toBe(404);
+});
+
+test("the menu marker slides to the page that was opened", async ({ page }) => {
+  await page.goto("/signin");
+  await signIn(page, "dev");
+  const marker = page.locator("nav[aria-label=Main] a[aria-current=page] > span[aria-hidden]");
+  await expect(marker).toHaveCount(1);
+  await page.getByRole("link", { name: /^Evaluations/ }).click();
+  await expect(page.getByRole("heading", { name: "Evaluations" })).toBeVisible();
+  await expect(marker).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /^Evaluations/ })).toHaveAttribute("aria-current", "page");
+});
+
+test("a visitor can try the demo people, who can look but not change", async ({ page }) => {
+  await page.goto("/signin");
+  await expect(page.getByText("Why demo accounts cannot change their password")).toBeVisible();
+  await shot(page, "31-signin-demo");
+  await page.getByRole("button", { name: /^Demo Admin/ }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Ask", exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: /^Admin/ }).click();
+  await expect(page.getByText(/read-only demo/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add employee", exact: true })).toBeDisabled();
+  await shot(page, "32-demo-admin");
+
+  // The server refuses too, not only the screen.
+  const refused = await page.evaluate(async () => {
+    const reply = await fetch("/api/audit/clear", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    return [reply.status, (await reply.json()).detail];
+  });
+  expect(refused[0]).toBe(403);
+  expect(refused[1]).toContain("read-only demo");
+
+  await page.goto("/account");
+  await expect(page.getByText(/cannot be changed/)).toBeVisible();
+  await page.getByRole("link", { name: /^Audit log/ }).click();
+  await expect(page.getByRole("button", { name: "Clear history" })).toBeDisabled();
+});
+
+test("the demo employee sees only what an employee may", async ({ page }) => {
+  await page.goto("/signin");
+  await page.getByRole("button", { name: /^Demo Employee/ }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Ask", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Documents/ }).click();
+  await expect(page.getByRole("link", { name: "Password and MFA Standard" })).toBeVisible();
+  await expect(page.getByText("Salary Bands 2026")).toHaveCount(0);
+});
+
+test("research mode plans several searches and cites both documents", async ({ page }) => {
+  await page.goto("/signin");
+  await signIn(page, "asha");
+  await expect(page.getByRole("heading", { name: "Ask", exact: true })).toBeVisible();
+  await page.getByLabel(/Research mode/).check();
+  await page.getByLabel("Your question").fill("How long must my password be, and how many days of annual leave do I get?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Research mode").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Source \d: / }).first()).toBeVisible({ timeout: 90_000 });
+  await page.getByText("How this was answered").last().click();
+  await expect(page.getByText(/Split your question into \d searches/)).toBeVisible();
+  await expect(page.getByText(/Read \d documents? you are allowed to see/)).toBeVisible();
+  await shot(page, "33-research");
 });

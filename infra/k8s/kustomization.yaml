@@ -1,0 +1,12 @@
+# kubectl apply -k infra/k8s     (kustomize is built into kubectl)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tracevault
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: tracevault

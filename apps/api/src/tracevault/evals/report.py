@@ -75,6 +75,7 @@ def read_results(folder: Path = RESULTS) -> dict:
     answers = _load(_newest(folder, "answers-*.json"))
     rewrite = _load(folder / "rewrite.json")
     attacks = _load(folder / "attacks.json")
+    research = _load(folder / "research.json")
     return {
         "search": _search(folder),
         "answers": answers
@@ -97,5 +98,7 @@ def read_results(folder: Path = RESULTS) -> dict:
                 "leaks",
             )
         },
+        "research": research
+        and {k: research[k] for k in ("cases", "quick_passed", "research_passed")},
         "guard": _guard(folder),
     }

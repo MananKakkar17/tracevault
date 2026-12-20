@@ -16,7 +16,8 @@ All data is fictional (a made-up company, Helixora Technologies).
 | 4 | Hybrid search, corrective RAG (LangGraph) | Done |
 | 5 | Guardrails, scoped cache, audit log, attack tests | Done |
 | 6 | Admin (people, audit clearing), role lens, evaluations screen | Done |
-| 7 | Monitoring and deployment | Next |
+| 7 | Deployment, monitoring, security headers, motion | Done (deployable; see [docs/deploy.md](docs/deploy.md)) |
+| 8 | Demo accounts, research mode, Kubernetes manifests | Done (Kubernetes files rendered and tested, not applied to a live cluster; see [docs/kubernetes.md](docs/kubernetes.md)) |
 
 ## How a question is answered
 
@@ -68,6 +69,10 @@ was measured and left out because it did worse ([ADR 0006](docs/adr/0006-hybrid-
   replaced at first sign-in; 12-character minimum, sessions end when an account changes.
 - **Cache:** only identical questions, only among people with the same access.
 - **Limits:** per minute and per day.
+- **On the internet:** a strict Content-Security-Policy and other headers on every reply, request
+  ids, JSON logs without query strings or bodies, `/api/health`, `/api/ready`, a token-protected
+  `/api/metrics`, and a System panel for administrators
+  ([ADR 0009](docs/adr/0009-deployment-and-monitoring.md)).
 
 Attack detection is a second layer and can be talked around; the access filter is what
 protects documents.
@@ -85,6 +90,19 @@ React 19, TypeScript, Vite, React Router, TanStack Query, Zustand, Tailwind CSS 
 - "How this was answered" shows what was searched, and the reworded question if there was one.
 - Model output is shown as plain text, never as HTML or links. Document text is rendered
   without raw HTML, links or images.
+
+## Deploy
+
+One Docker image serves the web app and the API. `render.yaml` and [docs/deploy.md](docs/deploy.md)
+describe the free setup (Render, Neon, Qdrant Cloud). Real access is by invitation: an administrator
+adds each person. When `DEMO_PASSWORD` is set, the sign-in page also offers three read-only demo
+accounts so a visitor can try each role; they cannot change a password or anything else, because the
+password is public (the page says why), and each has 10 questions a day.
+
+**Research mode** (a switch on the Ask screen) plans up to three extra searches for a question with
+several parts and writes one cited answer. It costs two questions and is never cached. On the 8
+questions in `evals/research_golden.yaml` it scored the same as normal mode (7 of 8 each), and the
+Evaluations screen shows that as it is. The optional Kubernetes files are in `infra/k8s`.
 
 ## Stack
 

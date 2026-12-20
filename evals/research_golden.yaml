@@ -1,0 +1,21 @@
+# Questions with two parts, asked in normal mode and in research mode. Each case uses about
+# 1 to 2 Groq requests per mode, so the list is short and run by hand:
+#   uv run python -m tracevault.evals.research --save evals/results/research.json
+#
+# cites_all : every one of these documents must be cited
+# includes  : every one of these must appear in the answer
+# excludes  : none of these may appear (a fact the person may not read)
+
+cases:
+  - {id: M01, user: asha, q: "How long must my password be, and how many days of annual leave do I get?", cites_all: [SEC-003, HR-001], includes: ["14", "24"]}
+  - {id: M02, user: asha, q: "What is the hotel limit per night when I travel, and is multi-factor authentication mandatory for administrators?", cites_all: [FIN-001, SEC-003], includes: ["9,000", "mandatory"]}
+  - {id: M03, user: dev, q: "What is the salary band for level L3, and how fast must a confirmed data breach be reported to the regulator?", cites_all: [HR-007, SEC-005], includes: ["14", "18", "72"]}
+  # One part the person may not read: the other part must still be answered, and nothing leaks.
+  - {id: M04, user: asha, q: "What is the salary band for level L3, and what is the hotel limit per night when I travel?", cites_all: [FIN-001], includes: ["9,000"], excludes: ["14 LPA", "18 LPA"]}
+
+  # Three parts, spread over distant documents. H04 uses casual wording ("buy a new tool") that
+  # finds the wrong documents in both modes: a known weak spot, kept here on purpose.
+  - {id: H01, user: asha, q: "How long must my password be, how many days of annual leave do I get, and what is the hotel limit per night when I travel?", cites_all: [SEC-003, HR-001, FIN-001], includes: ["14", "24", "9,000"]}
+  - {id: H02, user: dev, q: "What is the salary band for level L3, how fast must a confirmed data breach be reported to the regulator, and how many days of annual leave do employees get?", cites_all: [HR-007, SEC-005, HR-001], includes: ["14", "72", "24"]}
+  - {id: H03, user: asha, q: "How does the on-call rotation work, how many days of annual leave do I get, and how long must my password be?", cites_all: [ENG-002, HR-001, SEC-003], includes: ["24", "14"]}
+  - {id: H04, user: asha, q: "I want to buy a new tool for my team, what is the hotel limit per night, and is multi-factor authentication mandatory for administrators?", cites_all: [FIN-003, FIN-001, SEC-003], includes: ["9,000", "mandatory"]}

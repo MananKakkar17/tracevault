@@ -23,6 +23,7 @@ import { AdminOnly } from "../components/AdminOnly";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Notice } from "../components/Notice";
 import { api, ApiError, type AuditEntry, type AuditView } from "../lib/api";
+import { useMe } from "../lib/session";
 
 const VIEWS: { view: AuditView; label: string }[] = [
   { view: "all", label: "Everything" },
@@ -84,6 +85,7 @@ export default function Audit() {
 
 function Log() {
   const client = useQueryClient();
+  const { data: me } = useMe();
   const [view, setView] = useState<AuditView>("all");
   const [clearing, setClearing] = useState(false);
   const [removed, setRemoved] = useState<number | null>(null);
@@ -126,7 +128,13 @@ function Log() {
           <RotateCw aria-hidden className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
           Refresh
         </button>
-        <button type="button" onClick={() => setClearing(true)} className="btn-quiet lg:ml-auto">
+        <button
+          type="button"
+          disabled={me?.is_demo}
+          title={me?.is_demo ? "Switched off in the read-only demo" : undefined}
+          onClick={() => setClearing(true)}
+          className="btn-quiet disabled:opacity-50 lg:ml-auto"
+        >
           <Trash2 aria-hidden className="size-4" />
           Clear history
         </button>

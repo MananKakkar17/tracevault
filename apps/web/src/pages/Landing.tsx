@@ -71,7 +71,7 @@ export default function Landing() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/signin" className="btn-primary px-6 py-3 text-base">
-                Try the demo
+                Sign in
               </Link>
               <a href="#how" className="btn border border-white/25 px-6 py-3 text-base hover:border-white/60">
                 See how it works

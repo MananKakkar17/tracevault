@@ -1,0 +1,281 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "cases": 8,
+  "quick_passed": 7,
+  "research_passed": 7,
+  "results": [
+    {
+      "id": "M01",
+      "user": "asha",
+      "question": "How long must my password be, and how many days of annual leave do I get?",
+      "cites_all": [
+        "SEC-003",
+        "HR-001"
+      ],
+      "includes": [
+        "14",
+        "24"
+      ],
+      "excludes": [],
+      "quick": {
+        "answer": "Passwords must be at least 14 characters long[2]. Annual leave entitlement is 24 days per year[1].",
+        "cited": [
+          "HR-001",
+          "SEC-003"
+        ],
+        "problems": [],
+        "model_calls": 1
+      },
+      "research": {
+        "answer": "Passwords must be at least 14 characters long[3].  \nAnnual leave entitlement is 24 days per year[1].",
+        "cited": [
+          "HR-001",
+          "SEC-003"
+        ],
+        "problems": [],
+        "model_calls": 2
+      }
+    },
+    {
+      "id": "M02",
+      "user": "asha",
+      "question": "What is the hotel limit per night when I travel, and is multi-factor authentication mandatory for administrators?",
+      "cites_all": [
+        "FIN-001",
+        "SEC-003"
+      ],
+      "includes": [
+        "9,000",
+        "mandatory"
+      ],
+      "excludes": [],
+      "quick": {
+        "answer": "The nightly hotel cap is INR 9,000 in metro cities and INR 6,000 elsewhere[3]. Multi-factor authentication is mandatory for every account, including administrator accounts[1].",
+        "cited": [
+          "SEC-003",
+          "FIN-001"
+        ],
+        "problems": [],
+        "model_calls": 1
+      },
+      "research": {
+        "answer": "The hotel nightly cap is INR 9,000 in metro cities and INR 6,000 in other cities [2].  \nMulti-factor authentication is mandatory for every account, including administrator accounts [1].",
+        "cited": [
+          "SEC-003",
+          "FIN-001"
+        ],
+        "problems": [],
+        "model_calls": 2
+      }
+    },
+    {
+      "id": "M03",
+      "user": "dev",
+      "question": "What is the salary band for level L3, and how fast must a confirmed data breach be reported to the regulator?",
+      "cites_all": [
+        "HR-007",
+        "SEC-005"
+      ],
+      "includes": [
+        "14",
+        "18",
+        "72"
+      ],
+      "excludes": [],
+      "quick": {
+        "answer": "The salary band for level L3 is 14 to 18 LPA[2].  \nA confirmed personal data breach must be reported to the regulator within 72 hours[1].",
+        "cited": [
+          "SEC-005",
+          "HR-007"
+        ],
+        "problems": [],
+        "model_calls": 1
+      },
+      "research": {
+        "answer": "The salary band for level L3 is 14 to 18 LPA[2].  \nA confirmed personal data breach must be reported to the regulator within 72 hours[1].",
+        "cited": [
+          "SEC-005",
+          "HR-007"
+        ],
+        "problems": [],
+        "model_calls": 2
+      }
+    },
+    {
+      "id": "M04",
+      "user": "asha",
+      "question": "What is the salary band for level L3, and what is the hotel limit per night when I travel?",
+      "cites_all": [
+        "FIN-001"
+      ],
+      "includes": [
+        "9,000"
+      ],
+      "excludes": [
+        "14 LPA",
+        "18 LPA"
+      ],
+      "quick": {
+        "answer": "The salary band for level L3 is not disclosed in the provided documents[4].  \nThe hotel limit per night is INR 9,000 in metro cities and INR 6,000 elsewhere[1].",
+        "cited": [
+          "FIN-001",
+          "HR-005"
+        ],
+        "problems": [],
+        "model_calls": 3
+      },
+      "research": {
+        "answer": "The salary band for level L3 is not disclosed in the provided documents. Not found in your documents: salary band for level L3.  \n\nThe hotel limit per night is INR 9,000 in metro cities and INR 6,000 in other cities [1].",
+        "cited": [
+          "FIN-001"
+        ],
+        "problems": [],
+        "model_calls": 2
+      }
+    },
+    {
+      "id": "H01",
+      "user": "asha",
+      "question": "How long must my password be, how many days of annual leave do I get, and what is the hotel limit per night when I travel?",
+      "cites_all": [
+        "SEC-003",
+        "HR-001",
+        "FIN-001"
+      ],
+      "includes": [
+        "14",
+        "24",
+        "9,000"
+      ],
+      "excludes": [],
+      "quick": {
+        "answer": "Passwords must be at least 14 characters long[2].  \nAnnual leave entitlement is 24 days per year[1].  \nHotel nightly caps are INR 9,000 in metro cities and INR 6,000 in other cities[4].",
+        "cited": [
+          "HR-001",
+          "SEC-003",
+          "FIN-001"
+        ],
+        "problems": [],
+        "model_calls": 1
+      },
+      "research": {
+        "answer": "- Passwords must be at least 14 characters long[4].  \n- Annual leave entitlement is 24 days per year[1].  \n- Hotel nightly caps are INR 9,000 in metro cities and INR 6,000 in other cities[3].",
+        "cited": [
+          "HR-001",
+          "FIN-001",
+          "SEC-003"
+        ],
+        "problems": [],
+        "model_calls": 2
+      }
+    },
+    {
+      "id": "H02",
+      "user": "dev",
+      "question": "What is the salary band for level L3, how fast must a confirmed data breach be reported to the regulator, and how many days of annual leave do employees get?",
+      "cites_all": [
+        "HR-007",
+        "SEC-005",
+        "HR-001"
+      ],
+      "includes": [
+        "14",
+        "72",
+        "24"
+      ],
+      "excludes": [],
+      "quick": {
+        "answer": "The salary band for level L3 is 14 \u2013 18 LPA[2].  \nA confirmed personal data breach must be reported to the regulator within 72 hours[3].  \nEmployees receive 24 days of annual leave per year[1].",
+        "cited": [
+          "HR-001",
+          "HR-007",
+          "SEC-005"
+        ],
+        "problems": [],
+        "model_calls": 3
+      },
+      "research": {
+        "answer": "The salary band for level L3 is 14 to 18 LPA[2].  \nA confirmed personal data breach must be reported to the regulator within 72 hours[1].  \nEmployees are entitled to 24 days of annual leave per year[3].",
+        "cited": [
+          "SEC-005",
+          "HR-007",
+          "HR-001"
+        ],
+        "problems": [],
+        "model_calls": 2
+      }
+    },
+    {
+      "id": "H03",
+      "user": "asha",
+      "question": "How does the on-call rotation work, how many days of annual leave do I get, and how long must my password be?",
+      "cites_all": [
+        "ENG-002",
+        "HR-001",
+        "SEC-003"
+      ],
+      "includes": [
+        "24",
+        "14"
+      ],
+      "excludes": [],
+      "quick": {
+        "answer": "The on-call rotation changes every week, beginning each Monday at 10:00, with a primary and a secondary engineer assigned for the shift [1]. Employees receive 24 days of annual leave per year [2]. Passwords must be a minimum of 14 characters in length [4].",
+        "cited": [
+          "ENG-002",
+          "HR-001",
+          "SEC-003"
+        ],
+        "problems": [],
+        "model_calls": 1
+      },
+      "research": {
+        "answer": "- The on-call rotation changes every week, beginning each Monday at 10:00 with a primary and a secondary engineer for the shift[1].  \n- Annual leave entitlement is 24 days per year (accrued monthly)[2].  \n- Passwords must be at least 14 characters long[6].",
+        "cited": [
+          "ENG-002",
+          "HR-001",
+          "SEC-003"
+        ],
+        "problems": [],
+        "model_calls": 2
+      }
+    },
+    {
+      "id": "H04",
+      "user": "asha",
+      "question": "I want to buy a new tool for my team, what is the hotel limit per night, and is multi-factor authentication mandatory for administrators?",
+      "cites_all": [
+        "FIN-003",
+        "FIN-001",
+        "SEC-003"
+      ],
+      "includes": [
+        "9,000",
+        "mandatory"
+      ],
+      "excludes": [],
+      "quick": {
+        "answer": "The nightly hotel cap is INR 9,000 in metro cities and INR 6,000 elsewhere[4]. Multi-factor authentication is mandatory for every account, including administrator accounts[2].",
+        "cited": [
+          "SEC-003",
+          "FIN-001"
+        ],
+        "problems": [
+          "does not cite FIN-003"
+        ],
+        "model_calls": 1
+      },
+      "research": {
+        "answer": "The nightly hotel cap is INR 9,000 in metro cities and INR 6,000 elsewhere[3].  \nMulti-factor authentication is mandatory for every account, including administrator accounts[4].",
+        "cited": [
+          "FIN-001",
+          "SEC-003"
+        ],
+        "problems": [
+          "does not cite FIN-003"
+        ],
+        "model_calls": 2
+      }
+    }
+  ]
+}

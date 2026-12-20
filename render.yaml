@@ -1,0 +1,37 @@
+# Render Blueprint: one free web service, built from the Dockerfile.
+# The database (Neon) and the search index (Qdrant Cloud) are separate free services;
+# docs/deploy.md says how to create them and where each value below comes from.
+services:
+  - type: web
+    name: tracevault
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL # Neon connection string
+        sync: false
+      - key: QDRANT_URL # Qdrant Cloud cluster address
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DEMO_PASSWORD # turns on the three demo accounts; published on the sign-in page
+        sync: false
+      - key: BOOTSTRAP_ADMIN_USER # first administrator; delete both after first sign-in
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      - key: ALLOWED_ORIGINS # the address Render gives this service, e.g. https://tracevault.onrender.com
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: METRICS_TOKEN
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: API_DOCS
+        value: "false"
+      - key: PROXY_HOPS # Render's proxy adds the visitor's address; check docs/deploy.md
+        value: "1"

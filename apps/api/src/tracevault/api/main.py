@@ -3,14 +3,20 @@
 uv run uvicorn tracevault.api.main:create --factory --port 8000
 """
 
-import logging
+from pathlib import Path
 
 from fastapi import FastAPI
+from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
 from tracevault.api.app import create_app
+from tracevault.api.ops import configure_logging
+from tracevault.api.web import serve_web
 from tracevault.core.settings import Settings, get_settings
 from tracevault.db.audit import PostgresAudit
+from tracevault.db.bootstrap import ensure_first_admin
+from tracevault.db.demo import ensure_demo_accounts
+from tracevault.db.postgres import run
 from tracevault.db.usage import PostgresUsage
 from tracevault.db.users import PostgresUsers
 from tracevault.guard.checks import InputGuard
@@ -26,6 +32,8 @@ from tracevault.retrieval.retriever import Retriever
 
 
 def postgres_conninfo(settings: Settings) -> str:
+    if settings.database_url is not None:
+        return make_conninfo(settings.database_url.get_secret_value(), connect_timeout=5)
     if settings.postgres_password is None:
         raise SystemExit("POSTGRES_PASSWORD is missing from .env")
     return make_conninfo(
@@ -38,10 +46,14 @@ def postgres_conninfo(settings: Settings) -> str:
     )
 
 
+def require(ok: bool) -> None:
+    if not ok:
+        raise RuntimeError("check failed")
+
+
 def create() -> FastAPI:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = get_settings()
+    configure_logging(as_json=settings.log_json)
     if settings.jwt_secret is None or settings.groq_api_key is None:
         raise SystemExit("JWT_SECRET and GROQ_API_KEY must be set in .env (see db.seed)")
 
@@ -61,6 +73,17 @@ def create() -> FastAPI:
     # Each of these adds what an older database is missing, and changes nothing else.
     users = PostgresUsers(conninfo)
     users.ensure_schema()
+    ensure_demo_accounts(
+        users,
+        settings.demo_password.get_secret_value() if settings.demo_password else None,
+    )
+    ensure_first_admin(
+        users,
+        settings.bootstrap_admin_user,
+        settings.bootstrap_admin_password.get_secret_value()
+        if settings.bootstrap_admin_password
+        else None,
+    )
     audit = PostgresAudit(conninfo)
     audit.ensure_schema()
     usage = PostgresUsage(conninfo)
@@ -74,7 +97,7 @@ def create() -> FastAPI:
         daily_limit=settings.daily_questions_per_user,
     )
 
-    return create_app(
+    app = create_app(
         users=users,
         asking=asking,
         audit=audit,
@@ -88,4 +111,17 @@ def create() -> FastAPI:
         cookie_secure=settings.cookie_secure,
         allowed_origins=[o.strip() for o in settings.allowed_origins.split(",") if o.strip()],
         docs=settings.api_docs,
+        checks={
+            "database": lambda: run(conninfo, sql.SQL("SELECT 1")),
+            "search index": lambda: require(store.exists()),
+        },
+        proxy_hops=settings.proxy_hops,
+        demo_password=settings.demo_password.get_secret_value() if settings.demo_password else None,
+        demo_daily_questions=settings.demo_daily_questions,
+        metrics_token=(
+            settings.metrics_token.get_secret_value() if settings.metrics_token else None
+        ),
     )
+    if settings.web_dir:
+        serve_web(app, Path(settings.web_dir))
+    return app

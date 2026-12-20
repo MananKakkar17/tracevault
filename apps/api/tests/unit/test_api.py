@@ -79,6 +79,7 @@ def test_login_sets_a_locked_down_cookie_and_returns_the_profile(client):
         "role": "employee",
         "department": "engineering",
         "must_change_password": False,
+        "is_demo": False,
     }
     cookie = response.headers["set-cookie"].lower()
     for flag in ("httponly", "secure", "samesite=strict", "path=/api"):

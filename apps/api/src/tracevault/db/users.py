@@ -24,6 +24,7 @@ class Account:
     is_active: bool = True
     token_version: int = 0  # raising it makes every token issued before invalid
     must_change_password: bool = False  # set for new and reset accounts
+    is_demo: bool = False  # a shared account for visitors: read-only, password cannot change
 
     @property
     def user(self) -> User:
@@ -114,6 +115,7 @@ class PostgresUsers:
                     is_active     boolean NOT NULL DEFAULT true,
                     token_version integer NOT NULL DEFAULT 0,
                     must_change_password boolean NOT NULL DEFAULT false,
+                    is_demo       boolean NOT NULL DEFAULT false,
                     created_at    timestamptz NOT NULL DEFAULT now()
                 )"""
             ).format(
@@ -128,6 +130,11 @@ class PostgresUsers:
             sql.SQL(
                 "ALTER TABLE {} ADD COLUMN IF NOT EXISTS must_change_password "
                 "boolean NOT NULL DEFAULT false"
+            ).format(self._table)
+        )
+        self._run(
+            sql.SQL(
+                "ALTER TABLE {} ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false"
             ).format(self._table)
         )
 
@@ -153,6 +160,7 @@ class PostgresUsers:
             is_active=row["is_active"],
             token_version=row["token_version"],
             must_change_password=row["must_change_password"],
+            is_demo=row["is_demo"],
         )
 
     def list(self) -> list[Account]:
@@ -163,8 +171,8 @@ class PostgresUsers:
         rows = self._run(
             sql.SQL(
                 """INSERT INTO {} (user_id, display_name, role, department, password_hash,
-                                   is_active, must_change_password)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s)
+                                   is_active, must_change_password, is_demo)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                    ON CONFLICT (user_id) DO NOTHING RETURNING user_id"""
             ).format(self._table),
             (
@@ -175,6 +183,7 @@ class PostgresUsers:
                 account.password_hash,
                 account.is_active,
                 account.must_change_password,
+                account.is_demo,
             ),
         )
         return bool(rows)
@@ -201,8 +210,8 @@ class PostgresUsers:
             sql.SQL(
                 """INSERT INTO {table} AS existing
                    (user_id, display_name, role, department, password_hash, is_active,
-                    must_change_password)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    must_change_password, is_demo)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                    ON CONFLICT (user_id) DO UPDATE SET
                      display_name = EXCLUDED.display_name,
                      role = EXCLUDED.role,
@@ -210,6 +219,7 @@ class PostgresUsers:
                      password_hash = EXCLUDED.password_hash,
                      is_active = EXCLUDED.is_active,
                      must_change_password = EXCLUDED.must_change_password,
+                     is_demo = EXCLUDED.is_demo,
                      token_version = existing.token_version + 1"""
             ).format(table=self._table),
             (
@@ -220,6 +230,7 @@ class PostgresUsers:
                 account.password_hash,
                 account.is_active,
                 account.must_change_password,
+                account.is_demo,
             ),
         )
 

@@ -80,10 +80,10 @@ class Citation:
 class Step:
     """One thing that happened while answering, safe to show the person who asked."""
 
-    kind: Literal["search", "answer", "reword", "cleaned", "blocked", "cache"]
+    kind: Literal["search", "answer", "reword", "cleaned", "blocked", "cache", "plan"]
     documents: int | None = None  # search: documents read; cleaned: documents cleaned
     found: bool | None = None  # answer: did they answer the question
-    query: str | None = None  # reword: the new wording
+    query: str | None = None  # reword: the new wording; plan: the searches, one per line
 
 
 @dataclass(frozen=True)
@@ -100,7 +100,9 @@ class Answer:
     model_calls: int = 0  # how many requests to a language model this answer cost
 
 
-def build_messages(question: str, sources: Sequence[Source]) -> list[Message]:
+def build_messages(
+    question: str, sources: Sequence[Source], system: str = SYSTEM_PROMPT
+) -> list[Message]:
     blocks = []
     for number, source in enumerate(sources, start=1):
         # A document must not be able to close its own block and pose as instructions.
@@ -111,7 +113,7 @@ def build_messages(question: str, sources: Sequence[Source]) -> list[Message]:
             f"{text}\n</source>"
         )
     content = "\n\n".join(blocks) + f"\n\nQuestion: {question}"
-    return [Message("system", SYSTEM_PROMPT), Message("user", content)]
+    return [Message("system", system), Message("user", content)]
 
 
 def check_citations(text: str, sources: Sequence[Source]) -> tuple[str, tuple[Citation, ...]]:
@@ -231,7 +233,7 @@ class Assistant:
             empty = Answer(ABSTAIN, abstained=True, reason="no_sources")  # no LLM call needed
             return {"answer": empty, "steps": [Step("answer", found=False)]}
         try:
-            answer = self._write(state["question"], sources, seen)
+            answer = self.write(state["question"], sources, seen)
         except LLMError as exc:
             if previous is None:
                 raise
@@ -250,14 +252,24 @@ class Assistant:
             "calls": 1,
         }
 
-    def _write(self, question: str, sources: list[Source], seen: tuple[str, ...]) -> Answer:
-        result = self.llm.complete(build_messages(question, sources), max_tokens=self.max_tokens)
+    def write(
+        self,
+        question: str,
+        sources: list[Source],
+        seen: tuple[str, ...],
+        *,
+        system: str = SYSTEM_PROMPT,
+    ) -> Answer:
+        """Ask the model to answer from these sources, then check what comes back."""
+        result = self.llm.complete(
+            build_messages(question, sources, system), max_tokens=self.max_tokens
+        )
         if NOT_FOUND in result.text:
             return Answer(
                 ABSTAIN, abstained=True, reason="not_in_sources", sources_seen=seen, usage=result
             )
         text, citations = check_citations(result.text, sources)
-        unsafe = unsafe_output(text, (source.text for source in sources), SYSTEM_PROMPT)
+        unsafe = unsafe_output(text, (source.text for source in sources), system)
         if unsafe:
             return Answer(
                 BLOCKED,

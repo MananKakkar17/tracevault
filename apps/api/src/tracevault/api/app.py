@@ -10,9 +10,9 @@ Security choices:
 """
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -22,11 +22,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
-from tracevault.api import admin
+from tracevault.api import admin, ops
 from tracevault.auth.limiter import RateLimiter
 from tracevault.auth.passwords import hash_password, password_problem, verify_password
 from tracevault.auth.tokens import create_token, read_token
 from tracevault.db.audit import AuditEntry, AuditLog, View
+from tracevault.db.demo import DEMO_PEOPLE
 from tracevault.db.usage import MemoryUsage, Usage
 from tracevault.db.users import Account, UserStore, UserStoreError
 from tracevault.llm.client import LLMError, QuotaError
@@ -49,6 +50,7 @@ class LoginBody(BaseModel):
 
 class AskBody(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+    mode: Literal["quick", "research"] = "quick"
 
 
 class Me(BaseModel):
@@ -57,6 +59,7 @@ class Me(BaseModel):
     role: str
     department: str
     must_change_password: bool = False
+    is_demo: bool = False
 
 
 class PasswordBody(BaseModel):
@@ -119,6 +122,7 @@ def _me(account: Account) -> Me:
         role=account.role.value,
         department=account.department,
         must_change_password=account.must_change_password,
+        is_demo=account.is_demo,
     )
 
 
@@ -147,6 +151,12 @@ def create_app(
     docs: bool = False,
     login_limiter: RateLimiter | None = None,
     ask_limiter: RateLimiter | None = None,
+    metrics: ops.Metrics | None = None,
+    checks: dict[str, Callable[[], object]] | None = None,
+    metrics_token: str | None = None,
+    proxy_hops: int = 0,
+    demo_password: str | None = None,
+    demo_daily_questions: int = 10,
 ) -> FastAPI:
     if len(jwt_secret) < 32:
         raise ValueError("JWT_SECRET must be at least 32 characters")
@@ -168,10 +178,10 @@ def create_app(
             same_site = urlsplit(origin).netloc == request.headers.get("host")
             if not same_site and origin not in origins:
                 return JSONResponse({"detail": "Request from an unknown website."}, 403)
-        response = await call_next(request)
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Cache-Control"] = "no-store"
-        return response
+        return await call_next(request)
+
+    metrics = metrics or ops.Metrics()
+    ops.install(app, metrics, hsts=cookie_secure, checks=checks, metrics_token=metrics_token)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, exc: RequestValidationError):
@@ -220,6 +230,35 @@ def create_app(
     Signed = Annotated[Account, Depends(signed_in)]
     Admin = Annotated[Account, Depends(current_admin)]
 
+    def current_writer(account: Admin) -> Account:
+        if account.is_demo:
+            raise HTTPException(
+                403, "This is a read-only demo account, so it cannot change anything."
+            )
+        return account
+
+    Writer = Annotated[Account, Depends(current_writer)]
+
+    @app.get("/api/demo")
+    def demo() -> dict:
+        """What the sign-in page needs to show the demo accounts. The password is public."""
+        if not demo_password:
+            return {"enabled": False}
+        return {
+            "enabled": True,
+            "password": demo_password,
+            "people": [
+                {
+                    "username": p.user_id,
+                    "name": p.display_name,
+                    "job": p.job,
+                    "sees": p.sees,
+                }
+                for p in DEMO_PEOPLE
+            ],
+            "daily_questions": demo_daily_questions,
+        }
+
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -227,8 +266,7 @@ def create_app(
     @app.post("/api/auth/login")
     def login(body: LoginBody, request: Request, response: Response) -> Me:
         username = body.username.strip().lower()
-        client = request.client.host if request.client else "unknown"
-        key = f"{client}|{username}"
+        key = f"{ops.client_address(request, proxy_hops)}|{username}"
         wait = logins.hit(key)
         if wait is not None:
             raise _too_many(wait, "Too many attempts. Wait a few minutes.")
@@ -268,6 +306,8 @@ def create_app(
 
     @app.post("/api/auth/password")
     def change_password(body: PasswordBody, account: Session, response: Response) -> Me:
+        if account.is_demo:
+            raise HTTPException(403, "Demo accounts share a password, so it cannot be changed.")
         # Someone holding a stolen session must not be able to guess the current password.
         wait = logins.hit(f"password|{account.user_id}")
         if wait is not None:
@@ -306,8 +346,15 @@ def create_app(
         wait = questions.hit(account.user_id)
         if wait is not None:
             raise _too_many(wait, "Too many questions. Wait a moment.")
+        if (
+            account.is_demo
+            and (usage or MemoryUsage()).used_today(account.user_id) >= demo_daily_questions
+        ):
+            raise HTTPException(
+                429, "The demo allows a few questions a day per account. Try again tomorrow."
+            )
         try:
-            answer = asking.ask(body.question, account.user)
+            answer = asking.ask(body.question, account.user, body.mode)
         except DailyLimit:
             raise HTTPException(
                 429, "You have used today's questions. Try again tomorrow."
@@ -333,6 +380,7 @@ def create_app(
     admin.register(
         app,
         Admin,
+        Writer,
         users=users,
         audit=audit,
         usage=usage or MemoryUsage(),
@@ -340,6 +388,7 @@ def create_app(
         retriever=retriever,
         limiter=questions,
         daily_limit=daily_limit,
+        metrics=metrics,
     )
 
     if library is not None:

@@ -80,3 +80,12 @@ def test_hostile_usernames_match_nothing(users, name):
 def test_the_database_refuses_an_unknown_department(users):
     with pytest.raises(Exception, match="check constraint"):
         users.upsert(account(department="marketing"))
+
+
+def test_the_demo_flag_is_stored_and_survives_an_upsert(users):
+    users.upsert(account(user_id="demo_employee", is_demo=True))
+    assert users.get("demo_employee").is_demo is True
+    users.upsert(account(user_id="demo_employee", display_name="Renamed", is_demo=True))
+    assert users.get("demo_employee").display_name == "Renamed"
+    assert users.get("demo_employee").is_demo is True
+    assert users.create(account(user_id="plain")) and users.get("plain").is_demo is False

@@ -6,7 +6,7 @@ import { AnswerSteps } from "../components/AnswerSteps";
 import { AnswerText } from "../components/AnswerText";
 import { Drawer } from "../components/Drawer";
 import { Notice } from "../components/Notice";
-import type { Citation, Role } from "../lib/api";
+import type { AskMode, Citation, Role } from "../lib/api";
 import { useMe } from "../lib/session";
 import { type Turn, useChat } from "../store/chat";
 
@@ -23,6 +23,7 @@ export default function Ask() {
   const { data: me } = useMe();
   const { turns, busy, ask, stop, reset } = useChat();
   const [draft, setDraft] = useState("");
+  const [research, setResearch] = useState(false);
   const [source, setSource] = useState<Citation | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -30,10 +31,10 @@ export default function Ask() {
     end.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
   }, [turns]);
 
-  const send = (question: string) => {
+  const send = (question: string, mode: AskMode = research ? "research" : "quick") => {
     if (question.trim().length < 3 || busy) return;
     setDraft("");
-    void ask(question);
+    void ask(question, mode);
   };
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -78,13 +79,27 @@ export default function Ask() {
           )}
 
           {turns.map((turn) => (
-            <Exchange key={turn.id} turn={turn} busy={busy} onOpen={setSource} onAgain={() => send(turn.question)} />
+            <Exchange key={turn.id} turn={turn} busy={busy} onOpen={setSource} onAgain={() => send(turn.question, turn.mode)} />
           ))}
           <div ref={end} />
         </div>
       </div>
 
       <form onSubmit={onSubmit} className="sticky bottom-0 border-t border-line bg-white px-5 py-4">
+        <div className="mx-auto mb-3 max-w-3xl">
+          <label className="flex w-fit items-center gap-2.5 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={research}
+              onChange={(event) => setResearch(event.target.checked)}
+              className="size-4 accent-crimson"
+            />
+            Research mode
+            <span className="font-normal text-muted">
+              for questions with several parts. Slower, and counts as two questions.
+            </span>
+          </label>
+        </div>
         <div className="mx-auto flex max-w-3xl items-end gap-3">
           <textarea
             value={draft}
@@ -145,6 +160,9 @@ function Exchange({
   return (
     <motion.article initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
       <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-crimson px-4 py-3 whitespace-pre-wrap wrap-anywhere text-white">
+        {turn.mode === "research" && (
+          <span className="mb-1 block text-xs font-semibold text-white/85">Research mode</span>
+        )}
         {turn.question}
       </p>
 
@@ -175,15 +193,21 @@ function Exchange({
             <div className="rounded-2xl rounded-bl-sm border border-line bg-white p-5">
               <AnswerText text={turn.answer ?? ""} citations={citations} onOpen={onOpen} />
               <ul className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-                {citations.map((citation) => (
-                  <li key={citation.number} className="max-w-full">
+                {citations.map((citation, index) => (
+                  <motion.li
+                    key={citation.number}
+                    className="max-w-full"
+                    initial={{ opacity: 0, scale: 0.92, y: 6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ delay: 0.25 + index * 0.09, type: "spring", stiffness: 420, damping: 30 }}
+                  >
                     <button type="button" onClick={() => onOpen(citation)} className="btn-quiet max-w-full py-1.5 font-medium">
                       <FileText aria-hidden className="size-4 shrink-0 text-crimson" />
                       <span className="font-bold tabular-nums">{citation.number}</span>
                       <span className="truncate">{citation.title}</span>
                       <span className="text-muted tabular-nums">{citation.doc_id}</span>
                     </button>
-                  </li>
+                  </motion.li>
                 ))}
               </ul>
             </div>
