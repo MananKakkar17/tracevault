@@ -21,7 +21,7 @@ from tracevault.db.usage import PostgresUsage
 from tracevault.db.users import PostgresUsers
 from tracevault.guard.checks import InputGuard
 from tracevault.guard.classifier import PromptGuard
-from tracevault.indexing.cli import build_embedder, build_store
+from tracevault.indexing.cli import build_embedder, build_store, fill_embedded
 from tracevault.llm.client import GroqLLM
 from tracevault.rag.answer import Assistant
 from tracevault.rag.cache import AnswerCache
@@ -59,6 +59,8 @@ def create() -> FastAPI:
 
     embedder = build_embedder("local", settings)
     store = build_store(settings, embedder)
+    if settings.embedded_index:
+        fill_embedded(store, embedder)
     if not store.exists():
         raise SystemExit("The index is empty. Run: python -m tracevault.indexing.cli sync")
     embedder.embed_query("warm up")  # load the model now, not during the first question

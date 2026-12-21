@@ -31,6 +31,16 @@ look at everything but change nothing, no AI answers in its role lens, and each 
 10 questions a day (so three accounts cannot drain the free quota). The sign-in page says why.
 The same rules are enforced by the server, not only hidden in the screens.
 
+## Embedded search index
+
+Free vector-database hosting now asks for a payment card, and the whole library is only 91 chunks.
+With `EMBEDDED_INDEX=true` the server builds the index in its own memory at start-up from
+`data/corpus` (about 3 seconds with the local model) using Qdrant's in-process mode, behind the same
+`ChunkStore` code. Measured on the 58 golden questions it returns the same results as the server
+(Recall@5 0.979, MRR 0.894, 0 leaks). A lock serialises calls, because the in-process mode has none.
+Trade-offs: a slower start by those seconds, a library that changes only with a redeploy, and a
+single process (no sharing between replicas). The Qdrant server mode is unchanged and still works.
+
 ## Kubernetes
 
 Optional, local, for learning. Manifests are in `infra/k8s` (kustomize, built into kubectl): a

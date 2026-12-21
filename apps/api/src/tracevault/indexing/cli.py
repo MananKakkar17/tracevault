@@ -21,7 +21,13 @@ from tracevault.indexing.embeddings import (
     LocalEmbedder,
 )
 from tracevault.indexing.sparse import SparseEncoder
-from tracevault.indexing.store import ChunkStore, StoreError, collection_name, make_client
+from tracevault.indexing.store import (
+    ChunkStore,
+    StoreError,
+    collection_name,
+    make_client,
+    make_embedded_client,
+)
 from tracevault.indexing.sync import sync_corpus
 from tracevault.ingestion.chunk_report import DEFAULT_ROOT
 from tracevault.ingestion.frontmatter import InvalidDocumentError
@@ -38,9 +44,18 @@ def build_embedder(provider: str, settings: Settings) -> EmbeddingProvider:
 
 
 def build_store(settings: Settings, embedder: EmbeddingProvider) -> ChunkStore:
-    client = make_client(settings.qdrant_url, settings.qdrant_api_key.get_secret_value())
     name = collection_name(settings.collection_prefix, embedder.model_name)
+    if settings.embedded_index:
+        return ChunkStore(make_embedded_client(), name, embedder.dimensions)
+    if settings.qdrant_api_key is None:
+        raise StoreError("QDRANT_API_KEY is missing (or set EMBEDDED_INDEX=true)")
+    client = make_client(settings.qdrant_url, settings.qdrant_api_key.get_secret_value())
     return ChunkStore(client, name, embedder.dimensions)
+
+
+def fill_embedded(store: ChunkStore, embedder: EmbeddingProvider) -> None:
+    """Build the in-process index from the documents in this project."""
+    sync_corpus(DEFAULT_ROOT, store, embedder, SparseEncoder())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -58,6 +73,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         settings = get_settings()
+        if settings.embedded_index:
+            print("EMBEDDED_INDEX is on: the index is rebuilt at every start, nothing to sync.")
+            return 2
         embedder = build_embedder(args.provider, settings)
         store = build_store(settings, embedder)
         if args.command == "sync":

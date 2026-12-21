@@ -94,7 +94,7 @@ React 19, TypeScript, Vite, React Router, TanStack Query, Zustand, Tailwind CSS 
 ## Deploy
 
 One Docker image serves the web app and the API. `render.yaml` and [docs/deploy.md](docs/deploy.md)
-describe the free setup (Render, Neon, Qdrant Cloud). Real access is by invitation: an administrator
+describe the free setup (Render and Neon; the search index is built inside the app, so no vector database account is needed). Real access is by invitation: an administrator
 adds each person. When `DEMO_PASSWORD` is set, the sign-in page also offers three read-only demo
 accounts so a visitor can try each role; they cannot change a password or anything else, because the
 password is public (the page says why), and each has 10 questions a day.

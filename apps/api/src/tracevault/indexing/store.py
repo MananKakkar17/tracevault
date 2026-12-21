@@ -6,6 +6,7 @@ filtering is applied inside the search, not after it.
 """
 
 import re
+import threading
 import warnings
 from dataclasses import dataclass, field
 from typing import Any
@@ -31,6 +32,34 @@ def make_client(url: str, api_key: str) -> QdrantClient:
         # We use an API key over plain http only for localhost during development.
         warnings.filterwarnings("ignore", message=".*insecure connection.*")
         return QdrantClient(url=url, api_key=api_key, timeout=30)
+
+
+class _Locked:
+    """Runs one call at a time. Qdrant's in-process mode has no locks of its own, and the web
+    server answers several questions in parallel."""
+
+    def __init__(self, client: QdrantClient) -> None:
+        self._client = client
+        self._lock = threading.RLock()
+
+    def __getattr__(self, name: str) -> Any:
+        attribute = getattr(self._client, name)
+        if not callable(attribute):
+            return attribute
+
+        def call(*args: Any, **kwargs: Any) -> Any:
+            with self._lock:
+                return attribute(*args, **kwargs)
+
+        return call
+
+
+def make_embedded_client() -> QdrantClient:
+    """A search index that lives in this process's memory (see Settings.embedded_index)."""
+    with warnings.catch_warnings():
+        # Payload indexes only speed up a server; the in-process index has 91 chunks.
+        warnings.filterwarnings("ignore", message=".*Payload indexes have no effect.*")
+        return _Locked(QdrantClient(":memory:"))  # type: ignore[return-value]
 
 
 @dataclass
@@ -73,14 +102,16 @@ class ChunkStore:
             },
             sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
         )
-        for name in KEYWORD_INDEXES:
-            self.client.create_payload_index(
-                self.collection, name, field_schema=models.PayloadSchemaType.KEYWORD
-            )
-        for name in INTEGER_INDEXES:
-            self.client.create_payload_index(
-                self.collection, name, field_schema=models.PayloadSchemaType.INTEGER
-            )
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message=".*Payload indexes have no effect.*")
+            for name in KEYWORD_INDEXES:
+                self.client.create_payload_index(
+                    self.collection, name, field_schema=models.PayloadSchemaType.KEYWORD
+                )
+            for name in INTEGER_INDEXES:
+                self.client.create_payload_index(
+                    self.collection, name, field_schema=models.PayloadSchemaType.INTEGER
+                )
 
     def drop(self) -> None:
         if self.exists():

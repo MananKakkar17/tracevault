@@ -27,7 +27,11 @@ class Settings(BaseSettings):
     qdrant_url: str = (
         "http://127.0.0.1:6333"  # Qdrant Cloud: https://<cluster>.cloud.qdrant.io:6333
     )
-    qdrant_api_key: SecretStr
+    qdrant_api_key: SecretStr | None = None
+    # Build the search index inside this process at start-up (about 3 seconds for the whole
+    # library) instead of using a Qdrant server. For hosting that has no free vector database.
+    # Nothing is stored: the index is rebuilt from data/corpus on every start.
+    embedded_index: bool = False
 
     # The embedding model runs on this machine (free). The name is pinned: vectors from two
     # different models (or versions) cannot be compared, so it must never change silently.

@@ -1,5 +1,5 @@
 # Render Blueprint: one free web service, built from the Dockerfile.
-# The database (Neon) and the search index (Qdrant Cloud) are separate free services;
+# The database is a separate free service (Neon); the search index is built inside the app;
 # docs/deploy.md says how to create them and where each value below comes from.
 services:
   - type: web
@@ -11,10 +11,8 @@ services:
     envVars:
       - key: DATABASE_URL # Neon connection string
         sync: false
-      - key: QDRANT_URL # Qdrant Cloud cluster address
-        sync: false
-      - key: QDRANT_API_KEY
-        sync: false
+      - key: EMBEDDED_INDEX # the search index is built inside the app at start-up: no Qdrant account
+        value: "true"
       - key: GROQ_API_KEY
         sync: false
       - key: DEMO_PASSWORD # turns on the three demo accounts; published on the sign-in page

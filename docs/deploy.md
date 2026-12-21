@@ -1,13 +1,12 @@
 # Putting TraceVault online (free)
 
-Everything below is free and needs no card. Three services hold the parts, and Render runs
-the app:
+Everything below is free. Two services hold the parts, and Render runs the app:
 
 | Part | Service | What it holds |
 |---|---|---|
 | The app (web and API in one container) | Render, free web service | Nothing saved: it can restart any time |
 | Accounts, audit log, daily counts | Neon, free Postgres | Your data |
-| The searchable documents | Qdrant Cloud, free cluster | The 91 chunks |
+| The searchable documents | Built inside the app at every start (`EMBEDDED_INDEX=true`) | The 91 chunks, in memory |
 | The AI | Groq (you already have a key) | Nothing |
 
 You create the accounts yourself, and the values go into Render's settings page, never into
@@ -21,22 +20,19 @@ the repository. Do these in order.
 
 The app creates its own tables the first time it starts.
 
-## 2. Qdrant Cloud (search index)
+## 2. The search index (nothing to create)
 
-1. Sign up at cloud.qdrant.io and create a **free** cluster.
-2. Copy the cluster address (starts with `https://` and ends with `:6333`) and create an API
-   key. Keep both for step 4 (`QDRANT_URL`, `QDRANT_API_KEY`).
-3. Fill the index **from your laptop** once. In `apps/api`, run these two lines in the same
-   PowerShell window. The first two lines point your session at the cloud cluster only for
-   that window; your `.env` is not changed:
+The app builds its own search index from the documents in `data/corpus` every time it starts
+(about 3 seconds, `EMBEDDED_INDEX=true` in `render.yaml`). There is no vector database to sign up
+for, and nothing to fill from your laptop. Measured on the 58 test questions it gives exactly the
+same results as the Qdrant server (Recall@5 0.979, MRR 0.894).
 
-   ```powershell
-   $env:QDRANT_URL = "<the cluster address>"; $env:QDRANT_API_KEY = "<the cluster key>"
-   uv run python -m tracevault.indexing.cli sync
-   uv run python -m tracevault.indexing.cli status
-   ```
+Trade-off: the index lives in memory, so documents change only by changing the files in
+`data/corpus` and deploying again. That is already how documents work here.
 
-   `status` should show 49 documents and 91 chunks.
+*Prefer a real Qdrant server?* Create a free cluster at cloud.qdrant.io, set `QDRANT_URL` and
+`QDRANT_API_KEY` in Render instead of `EMBEDDED_INDEX`, and fill it once from your laptop with
+`uv run python -m tracevault.indexing.cli sync` (with those two values set in the same PowerShell window).
 
 ## 3. GitHub
 
@@ -52,7 +48,6 @@ Render builds from your repository, so the repo must contain `Dockerfile` and `r
    | Name | Value |
    |---|---|
    | `DATABASE_URL` | the Neon string from step 1 |
-   | `QDRANT_URL`, `QDRANT_API_KEY` | from step 2 |
    | `GROQ_API_KEY` | your Groq key |
    | `DEMO_PASSWORD` | a phrase of 12+ characters for the demo accounts (see below) |
    | `BOOTSTRAP_ADMIN_USER` | the username you want, e.g. `manan` |
@@ -90,7 +85,7 @@ Render builds from your repository, so the repo must contain `Dockerfile` and `r
 - **It sleeps after 15 minutes without a visit.** The next visit waits about a minute while it
   starts. Open the link before a recruiter does, or accept the delay.
 - **The files on the server disappear on every restart.** That is fine here: nothing is stored
-  there. Accounts and the audit log are in Neon, documents in Qdrant.
+  there. Accounts and the audit log are in Neon, and the documents are rebuilt from the repository at every start.
 - **Groq allows about 100 AI requests a day per model.** The per-person limit of 40 a day keeps
   one visitor from using it all.
 
@@ -109,7 +104,7 @@ Render builds from your repository, so the repo must contain `Dockerfile` and `r
 | Sign | Likely cause |
 |---|---|
 | Build fails | Open the build log in Render; a typo in `render.yaml` is the usual cause |
-| `/api/ready` says "not ready: search index" | Step 2.3 was skipped, or the cluster address is wrong |
+| `/api/ready` says "not ready: search index" | `EMBEDDED_INDEX` is not `true`, or (with a Qdrant server) the index was never filled or the address is wrong |
 | `/api/ready` says "not ready: database" | The Neon string was copied without the password, or Neon is waking up (wait and retry) |
 | Sign-in says "Too many attempts" for everyone | `PROXY_HOPS` is wrong. Set it to `0`, redeploy, and read the access log: if every request shows the same address, the proxy is hiding it |
 | Redeploy asks for the bootstrap values | You deleted them: fine, the first account already exists |
