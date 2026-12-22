@@ -6,6 +6,25 @@ anything, so no prompt can reveal a document the user was never allowed to retri
 
 All data is fictional (a made-up company, Helixora Technologies).
 
+## Live demo
+
+**<https://tracevault-ubd2.onrender.com/>** (free hosting: it sleeps after 15 minutes without a
+visit, so the first load can take about a minute).
+
+Use the three **demo accounts** on the sign-in page to see how the same question gets different
+answers for different people:
+
+| Account | Role | Try this |
+|---|---|---|
+| `demo_employee` | Employee, engineering | Ask "How long must my password be?", then "What is the salary band for level L3?" (it is refused: that document is admin-only) |
+| `demo_manager` | Manager, HR | Ask the same questions and compare |
+| `demo_admin` | Administrator, read-only | Open Audit log, Role lens and Evaluations |
+
+The demo accounts are read-only and limited to 10 questions a day each, because their password is
+public (the sign-in page explains why they cannot change it).
+
+Video walkthrough: _coming soon_.
+
 ## Status
 
 | Phase | Scope | State |
